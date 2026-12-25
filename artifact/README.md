@@ -1,0 +1,33 @@
+# Leveling System, artifact edition
+
+A single-user build of the app that runs entirely in the browser and is hosted as a private Claude artifact.
+It has no server: the FastAPI rules are ported to TypeScript, and data is kept in the artifact's own database.
+
+`frontend/`, `backend/` and `mobile/` are not affected by this folder.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:5173, data kept in localStorage
+npm run check    # types and lint
+npm test
+npm run build    # dist/ holds the files to host
+```
+
+## Where things are
+
+| Path | What it does |
+| --- | --- |
+| `src/local/engine.ts` | Game rules: EXP, levels, recurrence, overdue penalties, streaks, badges, stats |
+| `src/local/store.ts` | Persistence: artifact database, or localStorage on localhost |
+| `src/local/api.ts` | Answers the same requests the FastAPI backend did, plus backup and restore |
+| `src/scene/` | Animated backdrop (WebGL rift, city) and the warrior |
+| `src/lib/fx.ts` | Quest-cleared effects and the events the warrior reacts to |
+
+## Differences from the server version
+
+- EXP, level and streak are derived from the task history instead of being stored.
+- Missed quests are settled when the app is opened, one penalty per missed occurrence.
+- A streak drops to 0 as soon as a full day is missed.
+- There is no login; the artifact is private to its owner.
