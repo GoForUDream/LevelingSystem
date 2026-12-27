@@ -33,7 +33,8 @@
       "subtitle": "Lên cấp để chiến binh của bạn mạnh hơn và thế giới đổi màu.",
       "current": "Hiện tại",
       "achieved": "Đã đạt",
-      "quote": "\"Chỉ mình ta thăng cấp\""
+      "quote": "\"Chỉ mình ta thăng cấp\"",
+      "unlock": "Mở ở cấp {{level}}"
     }
   },
   "calendar": {
@@ -477,5 +478,12 @@
   "name": {
     "title": "Tên của bạn",
     "saved": "Đã đổi tên"
+  },
+  "graphics": {
+    "title": "Đồ họa",
+    "desc": "Chọn 2D nhẹ nếu máy nóng hoặc giật. Lựa chọn này chỉ áp dụng cho thiết bị đang dùng.",
+    "unavailable": "Thiết bị này không chạy được 3D hoặc đang bật giảm chuyển động, nên app dùng bản 2D.",
+    "3d": "3D đầy đủ",
+    "2d": "2D nhẹ"
   }
 }

@@ -33,7 +33,8 @@
       "subtitle": "Level up to strengthen your warrior and recolour the world.",
       "current": "Current",
       "achieved": "Achieved",
-      "quote": "\"I alone level up\""
+      "quote": "\"I alone level up\"",
+      "unlock": "Unlocks at level {{level}}"
     }
   },
   "calendar": {
@@ -321,5 +322,12 @@
   "name": {
     "title": "Your name",
     "saved": "Name changed"
+  },
+  "graphics": {
+    "title": "Graphics",
+    "desc": "Pick light 2D if this device gets hot or stutters. The choice only applies to this device.",
+    "unavailable": "This device cannot run 3D, or it asks for reduced motion, so the app uses the 2D version.",
+    "3d": "Full 3D",
+    "2d": "Light 2D"
   }
 }

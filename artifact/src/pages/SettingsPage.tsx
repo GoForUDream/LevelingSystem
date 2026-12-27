@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Check, Globe } from 'lucide-react'
 import { toast } from 'sonner'
 import BackupSection from '@/components/BackupSection'
+import GraphicsSection from '@/components/GraphicsSection'
 import NameSection from '@/components/NameSection'
 import { PageTitle } from '@/components/Shell'
 import { useAuth } from '@/contexts/AuthContext'
@@ -40,6 +41,7 @@ export default function SettingsPage() {
           ))}
         </div>
       </section>
+      <GraphicsSection />
       <BackupSection />
     </div>
   )

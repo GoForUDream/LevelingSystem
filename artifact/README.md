@@ -22,7 +22,8 @@ npm run build    # dist/ holds the files to host
 | `src/local/engine.ts` | Game rules: EXP, levels, recurrence, overdue penalties, streaks, badges, stats |
 | `src/local/store.ts` | Persistence: artifact database, or localStorage on localhost |
 | `src/local/api.ts` | Answers the same requests the FastAPI backend did, plus backup and restore |
-| `src/scene/` | Animated backdrop (WebGL rift, city) and the warrior |
+| `src/three/` | The 3D scene (Three.js): world, warrior, armour, cloth, camera |
+| `src/scene/` | The light 2D version, used without a graphics card or when chosen in Settings |
 | `src/lib/fx.ts` | Quest-cleared effects and the events the warrior reacts to |
 
 ## Differences from the server version

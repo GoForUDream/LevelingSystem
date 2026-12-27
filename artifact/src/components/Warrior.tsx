@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { lookAt } from '@/constants/ranks'
-import { LEVEL_UP_MS, type HeroCue } from '@/lib/fx'
+import { hero, LEVEL_UP_MS, type HeroCue } from '@/lib/fx'
+import { live as scene, setResting, useGraphics } from '@/three/mode'
 import { surge } from '@/scene/energy'
 import { CHANGE_AT, drawWarrior, heightOf, LENGTH, moveTo, stance, type Look, type Move, type Pose } from '@/scene/warrior'
 
@@ -29,26 +30,16 @@ export function WarriorPortrait({ level, hidden }: { level: number; hidden: bool
 interface Props { level: number; open: number; total: number; expLeft: number; name: string }
 type Bit = { x: number; y: number; vx: number; vy: number; life: number; full: number; size: number; kind: 'spark' | 'dust' }
 
-/** The warrior under the rift. It fights, rests, takes hits and grows stronger along with the player. */
-export default function Warrior({ level, open, total, expLeft, name }: Props) {
-  const { t } = useTranslation()
+/** The light, flat version of the warrior. */
+function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'total'>) {
   const ref = useRef<HTMLCanvasElement>(null)
   const live = useRef({ level, open, total })
   const cue = useRef<(c: HeroCue) => void>(() => {})
-  const [line, setLine] = useState<string | null>(null)
 
   useEffect(() => {
-    const before = live.current
     live.current = { level, open, total }
-    if (before.open > 0 && open === 0 && total >= before.total && total > 0) setTimeout(() => cue.current({ move: 'cheer' }), 1500)
     if (calm()) cue.current({ move: 'cheer' })
   }, [level, open, total])
-
-  useEffect(() => {
-    if (!line) return
-    const timer = setTimeout(() => setLine(null), 4200)
-    return () => clearTimeout(timer)
-  }, [line])
 
   useEffect(() => {
     const canvas = ref.current!, c = canvas.getContext('2d')!
@@ -250,17 +241,48 @@ export default function Warrior({ level, open, total, expLeft, name }: Props) {
     }
   }, [])
 
+  return <canvas ref={ref} aria-hidden="true" />
+}
+
+/** The warrior under the crystal. He fights, rests, takes hits and grows stronger along with the player. */
+export default function Warrior({ level, open, total, expLeft, name }: Props) {
+  const { t } = useTranslation()
+  const solid = useGraphics() === '3d'
+  const before = useRef({ open, total })
+  const drag = useRef({ x: 0, far: 0 })
+  const [line, setLine] = useState<string | null>(null)
+
+  useEffect(() => {
+    const was = before.current
+    before.current = { open, total }
+    setResting(open === 0)
+    if (was.open > 0 && open === 0 && total >= was.total && total > 0) setTimeout(() => hero({ move: 'cheer' }), 1500)
+  }, [open, total])
+  useEffect(() => {
+    if (!line) return
+    const timer = setTimeout(() => setLine(null), 4200)
+    return () => clearTimeout(timer)
+  }, [line])
+
   const talk = () => {
-    cue.current({ move: open ? 'attack' : 'cheer', power: Math.random() })
+    if (drag.current.far > 8) return // that was a turn, not a tap
+    hero({ move: open ? 'attack' : 'cheer', power: Math.random() })
     const lines = open ? [t('hero.open', { count: open, name }), t('hero.exp', { count: expLeft, name })] : [t(total ? 'hero.done' : 'hero.none', { name }), t('hero.exp', { count: expLeft, name })]
     setLine(lines[Math.floor(Math.random() * lines.length)])
   }
-  const tall = heightOf(lookAt(level))
+  const tall = solid ? 0.84 : heightOf(lookAt(level)) / 178
   return (
     <div className="hero">
-      <canvas ref={ref} aria-hidden="true" />
-      <button className="hero-tap" onClick={talk} aria-label={t('hero.label')} />
-      {line && <p className="hero-line sys" role="status" style={{ '--tall': tall / 178 } as React.CSSProperties}>{line}</p>}
+      {!solid && <FlatWarrior level={level} open={open} total={total} />}
+      <button className="hero-tap" onClick={talk} aria-label={t('hero.label')}
+        onPointerDown={(e) => { drag.current = { x: e.clientX, far: 0 }; if (solid) e.currentTarget.setPointerCapture(e.pointerId) }}
+        onPointerMove={(e) => {
+          if (!solid || !e.buttons) return
+          const by = e.clientX - drag.current.x
+          drag.current = { x: e.clientX, far: drag.current.far + Math.abs(by) }
+          scene.stage?.turn(by * 0.012)
+        }} />
+      {line && <p className="hero-line sys" role="status" style={{ '--tall': tall } as React.CSSProperties}>{line}</p>}
     </div>
   )
 }

@@ -10,6 +10,8 @@ import Shell from '@/components/Shell'
 import { rankAt } from '@/constants/ranks'
 import HomePage from '@/pages/HomePage'
 import Scene from '@/scene/Scene'
+import { useGraphics } from '@/three/mode'
+import Scene3D from '@/three/Scene3D'
 
 const AchievementsPage = lazy(() => import('@/pages/AchievementsPage'))
 const GoalsPage = lazy(() => import('@/pages/GoalsPage'))
@@ -54,10 +56,11 @@ function Game() {
   const [phone] = useState(() => matchMedia('(max-width: 760px)').matches)
   const [booted, setBooted] = useState(false)
   const rank = rankAt(user?.level ?? 1)
+  const solid = useGraphics() === '3d'
   const problem = storage === 'unavailable' || storage === 'slow' ? t(`storage.${storage}`) : null
   return (
-    <div className={pathname === '/' ? 'game' : 'game inner'} style={{ '--rank': rank.color, '--deep': rank.deep } as React.CSSProperties}>
-      <Scene color={rank.color} deep={rank.deep} />
+    <div className={`game ${pathname === '/' ? '' : 'inner'} ${solid ? 'solid' : ''}`} style={{ '--rank': rank.color, '--deep': rank.deep } as React.CSSProperties}>
+      {solid ? user && <Scene3D level={user.level} page={pathname} booted={booted} /> : <Scene color={rank.color} deep={rank.deep} />}
       {booted && user && storage !== 'unavailable' ? (
         <Shell>
           <Suspense fallback={null}>
