@@ -16,7 +16,9 @@ export default function Boot({ ready, problem, name, onDone }: { ready: boolean;
 
   useEffect(() => {
     if (typed >= limit) return
-    const timer = setTimeout(() => setTyped((n) => n + 1), typed === 0 ? 420 : script[typed] === '\n' ? 130 : TYPE_MS)
+    const wait = typed === 0 ? 420 : script[typed] === '\n' ? 130 : TYPE_MS, from = performance.now()
+    // A busy device fires timers late: type as many letters as the time that really passed.
+    const timer = setTimeout(() => setTyped((n) => Math.min(limit, n + 1 + Math.floor((performance.now() - from - wait) / TYPE_MS))), wait)
     return () => clearTimeout(timer)
   }, [typed, limit, script])
   useEffect(() => {

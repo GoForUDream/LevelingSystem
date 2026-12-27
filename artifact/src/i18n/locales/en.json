@@ -30,7 +30,7 @@
     },
     "ranks": {
       "title": "Titles",
-      "subtitle": "Level up to strengthen your warrior and recolour the world.",
+      "subtitle": "Level up to make your warrior stronger and open higher gates.",
       "current": "Current",
       "achieved": "Achieved",
       "quote": "\"I alone level up\"",
@@ -252,7 +252,8 @@
     "today": "Today",
     "expToday": "EXP today",
     "atRisk": "Finish one quest today to keep your streak.",
-    "nextRank": "{{count}} levels to"
+    "nextRank": "{{count}} levels to",
+    "gate": "Gate rank"
   },
   "week": {
     "pick": "Pick a day",

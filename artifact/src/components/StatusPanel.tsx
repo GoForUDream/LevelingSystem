@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronRight, Flame } from 'lucide-react'
 import Warrior from '@/components/Warrior'
 import RanksDialog from '@/components/RanksDialog'
-import { RANK_LADDER, rankAt } from '@/constants/ranks'
+import { GATES, RANK_LADDER, rankAt } from '@/constants/ranks'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStreak } from '@/hooks/useStreak'
 
@@ -52,6 +52,7 @@ export default function StatusPanel({ done, total, expToday, open }: { done: num
         <button className="status-rank" onClick={() => setRanksOpen(true)}>
           <span>{t(`rankTitles.${p.rank_title}`)}</span><ChevronRight size={18} />
         </button>
+        <p className="status-gate">{t('status.gate')} <b>{GATES[rank.gate]}</b></p>
         <p className="status-theme">{t(`rankThemes.${p.rank_theme}`)}</p>
 
         <div data-exp-bar className="exp">

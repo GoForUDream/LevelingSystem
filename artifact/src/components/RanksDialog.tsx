@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Check, Lock } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { WarriorPortrait } from '@/components/Warrior'
-import { RANK_LADDER, rankAt } from '@/constants/ranks'
+import { GATES, RANK_LADDER, rankAt } from '@/constants/ranks'
 import { live, useGraphics } from '@/three/mode'
 import type { Showcase } from '@/three/showcase'
 
@@ -62,7 +62,7 @@ export default function RanksDialog({ open, onClose, level }: { open: boolean; o
           {solid && (
             <div className="ranks-view" style={{ '--rank': RANK_LADDER[shown].color } as React.CSSProperties}>
               <Turntable form={shown} here={here} onStill={(i, url) => setStills((s) => ({ ...s, [i]: url }))} />
-              <p><b>{t(`rankTitles.${RANK_LADDER[shown].title}`)}</b>{shown > here && <span>{t('header.ranks.unlock', { level: RANK_LADDER[shown].min })}</span>}</p>
+              <p><b>{t(`rankTitles.${RANK_LADDER[shown].title}`)}</b><span>{t('status.gate')} {GATES[RANK_LADDER[shown].gate]}</span>{shown > here && <span className="block">{t('header.ranks.unlock', { level: RANK_LADDER[shown].min })}</span>}</p>
             </div>
           )}
           <ol className="ranks-list space-y-1.5">

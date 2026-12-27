@@ -30,7 +30,7 @@
     },
     "ranks": {
       "title": "Bậc danh hiệu",
-      "subtitle": "Lên cấp để chiến binh của bạn mạnh hơn và thế giới đổi màu.",
+      "subtitle": "Lên cấp để chiến binh của bạn mạnh hơn và mở ra cổng hạng cao hơn.",
       "current": "Hiện tại",
       "achieved": "Đã đạt",
       "quote": "\"Chỉ mình ta thăng cấp\"",
@@ -252,7 +252,8 @@
     "today": "Hôm nay",
     "expToday": "EXP hôm nay",
     "atRisk": "Hoàn thành một nhiệm vụ hôm nay để giữ chuỗi.",
-    "nextRank": "Còn {{count}} cấp nữa tới danh hiệu"
+    "nextRank": "Còn {{count}} cấp nữa tới danh hiệu",
+    "gate": "Cổng hạng"
   },
   "week": {
     "pick": "Chọn ngày",

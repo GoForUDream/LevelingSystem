@@ -12,7 +12,7 @@ type Point = [number, number]
 
 const LINE = '#0a0e17', SKIN = '#d9a077', SKIN_DARK = '#a8704e', HAIR = '#7a3f22'
 const LEATHER = '#7d5434', LEATHER_DARK = '#4b3120', CLOTH = '#c9a667', TROUSERS = '#4a4f5e', GOLD = '#d9a94e'
-const CAPE = '#1f6468', CAPE_DARK = '#0d2f38', FUR = '#b9a892', FUR_DARK = '#7c6d5c'
+const CAPE = '#262932', CAPE_DARK = '#101217', FUR = '#b9a892', FUR_DARK = '#7c6d5c'
 const TWO_HANDED = 9
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -78,7 +78,7 @@ const growth = (look: Look) => Math.min(1, (look.form / 8) * 0.85 + (look.level 
 export const heightOf = (look: Look) => mix(74, 103, growth(look))
 
 /** Iron at first, then blued steel, then bright steel with gold trim. */
-const metal = (f: number): [string, string, string] => (f < 4 ? ['#a7acb3', '#5b616b', '#8a6a3a'] : f < 8 ? ['#b7c6d8', '#46566e', '#a98343'] : ['#e6edf4', '#6c7f98', GOLD])
+const metal = (f: number): [string, string, string] => (f < 4 ? ['#7b8087', '#3a3e45', '#8a6a3a'] : f < 8 ? ['#6f7a8a', '#272e3a', '#a98343'] : ['#8590a0', '#2e3541', GOLD])
 
 /** Draws the figure facing right, soles at (0, 0), one unit = 1px. Returns the sword's tip. */
 export function drawWarrior(c: CanvasRenderingContext2D, p: Pose, look: Look, time: number): Point {

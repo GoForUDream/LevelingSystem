@@ -20,13 +20,13 @@ export function surfaces() {
   const metal = (color: string, roughness: number, bump = 0.5): Mat => new THREE.MeshStandardMaterial({ color, metalness: 1, roughness, bumpMap: dents, bumpScale: bump, roughnessMap: dents })
   const fabric = (color: string, side: THREE.Side = THREE.FrontSide): Mat => new THREE.MeshStandardMaterial({ color, roughness: 0.95, bumpMap: cloth, bumpScale: 0.8, side })
   shared = {
-    iron: metal('#7d8288', 0.85, 1.2), steel: metal('#8fa1b8', 0.62, 0.7), bright: metal('#dfe7f0', 0.45, 0.35), dark: metal('#3a4457', 0.8),
-    gold: Object.assign(metal('#f0a93a', 0.62, 0.4), { metalness: 0.82 }), brass: metal('#a87b38', 0.75), edge: new THREE.MeshStandardMaterial({ color: '#dfe8f2', metalness: 0.72, roughness: 0.27, flatShading: true, envMapIntensity: 1.5 }),
-    leather: new THREE.MeshStandardMaterial({ color: '#7a4a2a', roughness: 0.72, bumpMap: hide, bumpScale: 1.6 }), strap: new THREE.MeshStandardMaterial({ color: '#3d2415', roughness: 0.7, bumpMap: hide, bumpScale: 1.4 }),
-    wood: new THREE.MeshStandardMaterial({ color: '#9a6435', roughness: 0.85, map: wood, bumpMap: wood, bumpScale: 2 }),
-    tunic: fabric('#b8924f'), trousers: fabric('#3b4152'), teal: fabric('#17656a', THREE.DoubleSide), wrap: fabric('#d8cbb0'), mail: new THREE.MeshStandardMaterial({ color: '#727c8c', metalness: 0.85, roughness: 0.55, bumpMap: cloth, bumpScale: 4 }),
-    skin: new THREE.MeshStandardMaterial({ color: '#c98a5f', roughness: 0.62 }), hair: new THREE.MeshStandardMaterial({ color: '#5e2c14', roughness: 0.7, bumpMap: hide, bumpScale: 2 }),
-    fur: new THREE.MeshStandardMaterial({ color: '#7d6b57', roughness: 1, envMapIntensity: 0.5 }), furDark: new THREE.MeshStandardMaterial({ color: '#4d4034', roughness: 1, envMapIntensity: 0.4 }), black: new THREE.MeshStandardMaterial({ color: '#05070b', roughness: 0.9 }), white: new THREE.MeshStandardMaterial({ color: '#efe9df', roughness: 0.4 }),
+    iron: metal('#565a60', 0.85, 1.2), steel: metal('#505a69', 0.62, 0.7), bright: metal('#5f6673', 0.45, 0.35), dark: metal('#15171c', 0.8),
+    gold: Object.assign(metal('#a07430', 0.62, 0.4), { metalness: 0.82 }), brass: metal('#6e5530', 0.75), edge: new THREE.MeshStandardMaterial({ color: '#b9c2ce', metalness: 0.72, roughness: 0.27, flatShading: true, envMapIntensity: 1.5 }),
+    leather: new THREE.MeshStandardMaterial({ color: '#46301f', roughness: 0.72, bumpMap: hide, bumpScale: 1.6 }), strap: new THREE.MeshStandardMaterial({ color: '#21160f', roughness: 0.7, bumpMap: hide, bumpScale: 1.4 }),
+    wood: new THREE.MeshStandardMaterial({ color: '#5a4029', roughness: 0.85, map: wood, bumpMap: wood, bumpScale: 2 }),
+    tunic: fabric('#5c5244'), trousers: fabric('#23262e'), teal: fabric('#1a1c24', THREE.DoubleSide), wrap: fabric('#9a917f'), mail: new THREE.MeshStandardMaterial({ color: '#4b515b', metalness: 0.85, roughness: 0.55, bumpMap: cloth, bumpScale: 4 }),
+    skin: new THREE.MeshStandardMaterial({ color: '#c98a5f', roughness: 0.62 }), hair: new THREE.MeshStandardMaterial({ color: '#1d1512', roughness: 0.7, bumpMap: hide, bumpScale: 2 }),
+    fur: new THREE.MeshStandardMaterial({ color: '#37322e', roughness: 1, envMapIntensity: 0.5 }), furDark: new THREE.MeshStandardMaterial({ color: '#1d1a18', roughness: 1, envMapIntensity: 0.4 }), black: new THREE.MeshStandardMaterial({ color: '#05070b', roughness: 0.9 }), white: new THREE.MeshStandardMaterial({ color: '#efe9df', roughness: 0.4 }),
   }
   return shared
 }
@@ -264,7 +264,7 @@ export function dress(bones: Bones, form: number): Kit {
   put('handR', `sword${f < 1 ? 0 : f < 4 ? 1 : f < 6 ? 2 : f < 9 ? 3 : f}`, ...sword)
 
   if (f >= 2) {
-    const r = f < 5 ? 0.21 : 0.25, body = f < 5 ? s.wood : s.teal
+    const r = f < 5 ? 0.21 : 0.25, body = f < 5 ? s.wood : s.dark
     const shield = [
       mesh(turned([[0.001, 0.05], [r * 0.5, 0.04], [r * 0.95, 0.002], [r * 0.97, -0.012], [0.001, 0.012]], 1, 0, 36), body, [0, 0, 0], [Math.PI / 2, 0, 0]), mesh(new THREE.TorusGeometry(r * 0.97, f < 5 ? 0.012 : 0.017, 10, 44), f < 5 ? s.iron : plated),
       mesh(shell(r * 0.27, 1.45), f < 5 ? s.iron : plated, [0, 0, 0.026], [Math.PI / 2, 0, 0], [1, 0.8, 1]), mesh(new THREE.TorusGeometry(r * 0.27, 0.007, 8, 26), trim, [0, 0, 0.044]),

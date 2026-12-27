@@ -1,14 +1,18 @@
 import * as THREE from 'three'
 import { surfaces } from './gear'
 
-/** Teal cloth with a gold hem. */
-function hem() {
+/** Black cloth, torn to strips at the bottom, with a worn gold line on the last forms. */
+function rag(gold: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 256
   const c = canvas.getContext('2d')!
-  c.fillStyle = '#17656a'; c.fillRect(0, 0, 256, 256)
-  c.strokeStyle = '#d99a35'; c.lineWidth = 16; c.strokeRect(8, -40, 240, 288)
-  c.lineWidth = 4; c.strokeRect(30, -40, 196, 268)
+  const shade = c.createLinearGradient(0, 0, 0, 256)
+  shade.addColorStop(0, '#22242d'); shade.addColorStop(1, '#0e0f14')
+  c.fillStyle = shade
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 0); c.lineTo(256, 200)
+  for (let i = 0; i <= 22; i++) c.lineTo(256 - (i / 22) * 256, i % 2 ? 236 + Math.sin(i * 5.1) * 18 : 176 + Math.sin(i * 3.7) * 34)
+  c.fill()
+  if (gold) { c.globalCompositeOperation = 'source-atop'; c.strokeStyle = '#7d5c2b'; c.lineWidth = 7; c.strokeRect(9, -40, 238, 330) }
   const t = new THREE.CanvasTexture(canvas)
   t.colorSpace = THREE.SRGBColorSpace
   return t
@@ -30,7 +34,9 @@ export class Cape {
     const g = new THREE.PlaneGeometry(1, 1, W - 1, H - 1)
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage))
     const m = surfaces().teal.clone()
-    if (gold) { m.map = hem(); m.color.set('#ffffff') }
+    m.map = rag(gold)
+    m.alphaTest = 0.5
+    m.color.set('#ffffff')
     this.mesh = new THREE.Mesh(g, m)
     this.mesh.castShadow = this.mesh.receiveShadow = true
     this.mesh.frustumCulled = false

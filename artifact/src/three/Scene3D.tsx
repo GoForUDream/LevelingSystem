@@ -30,7 +30,7 @@ export default function Scene3D({ level, page, booted }: { level: number; page: 
     void import('./stage').then(({ Stage }) => {
       if (gone) return
       const rank = rankAt(now.current.level)
-      const stage = new Stage(canvas, { form: lookAt(now.current.level).form, color: rank.color, deep: rank.deep, resting: live.resting })
+      const stage = new Stage(canvas, { form: lookAt(now.current.level).form, color: rank.color, deep: rank.deep, gate: rank.gate, resting: live.resting })
       stage.onCinema = (on) => document.documentElement.classList.toggle('cinema', on)
       stage.onFail = giveUp
       live.stage = stage
@@ -64,7 +64,7 @@ export default function Scene3D({ level, page, booted }: { level: number; page: 
   useEffect(() => {
     now.current = { level, page, booted }
     const { stage } = live, rank = rankAt(level)
-    stage?.setHero({ form: lookAt(level).form, color: rank.color, deep: rank.deep })
+    stage?.setHero({ form: lookAt(level).form, color: rank.color, deep: rank.deep, gate: rank.gate })
     stage?.setPage(page)
     if (booted) stage?.enter()
   }, [level, page, booted])

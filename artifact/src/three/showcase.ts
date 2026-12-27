@@ -15,7 +15,7 @@ export class Showcase {
   private cloth = new THREE.Group()
   private figure = new Figure(this.cloth)
   private rim = new THREE.DirectionalLight('#5cc8ff', 4)
-  private veil = new THREE.MeshStandardMaterial({ color: '#0a1322', roughness: 0.55, metalness: 0.4 })
+  private veil = new THREE.MeshStandardMaterial({ color: '#07080c', roughness: 0.55, metalness: 0.4 })
   private raf = 0
   private last = 0
   private time = 0
@@ -30,15 +30,15 @@ export class Showcase {
     this.renderer.toneMappingExposure = 1.1
     this.renderer.shadowMap.enabled = true
     this.scene.environment = studio(this.renderer, '#bcd4ff').texture
-    this.scene.environmentIntensity = 0.7
-    const key = new THREE.DirectionalLight('#fff0dc', 2.6)
+    this.scene.environmentIntensity = 0.5
+    const key = new THREE.DirectionalLight('#e6ebf5', 1.9)
     key.position.set(-2, 3.4, 4)
     key.castShadow = true
     key.shadow.mapSize.setScalar(1024)
     key.shadow.normalBias = 0.02
     Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 2.2, bottom: -1.2 })
     this.rim.position.set(2, 3, -4)
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.86, 0.12, 8), new THREE.MeshStandardMaterial({ color: '#232d40', roughness: 0.8, flatShading: true }))
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.86, 0.12, 8), new THREE.MeshStandardMaterial({ color: '#1a1c22', roughness: 0.8, flatShading: true }))
     plinth.position.y = -0.06
     plinth.receiveShadow = true
     this.scene.add(key, this.rim, plinth, this.cloth, this.figure.root)

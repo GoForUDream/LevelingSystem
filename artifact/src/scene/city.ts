@@ -11,9 +11,9 @@ function random(seed: number) {
 interface Layer { seed: number; width: [number, number]; height: [number, number]; gap: number; top: string; bottom: string; rim: number; windows: number; lean: number }
 
 export const LAYERS: Layer[] = [
-  { seed: 11, width: [26, 70], height: [0.2, 0.44], gap: 0.1, top: '#111d36', bottom: '#0c1730', rim: 0.35, windows: 0.05, lean: 0 },
-  { seed: 29, width: [54, 130], height: [0.14, 0.38], gap: 0.45, top: '#0a1224', bottom: '#070d1b', rim: 0.7, windows: 0.035, lean: 0.05 },
-  { seed: 7, width: [90, 210], height: [0.05, 0.2], gap: 0.5, top: '#05080f', bottom: '#030509', rim: 0.9, windows: 0, lean: 0.09 },
+  { seed: 11, width: [26, 70], height: [0.2, 0.44], gap: 0.1, top: '#12151c', bottom: '#0d1016', rim: 0.35, windows: 0.05, lean: 0 },
+  { seed: 29, width: [54, 130], height: [0.14, 0.38], gap: 0.45, top: '#090b10', bottom: '#07080c', rim: 0.7, windows: 0.035, lean: 0.05 },
+  { seed: 7, width: [90, 210], height: [0.05, 0.2], gap: 0.5, top: '#040507', bottom: '#020304', rim: 0.9, windows: 0, lean: 0.09 },
 ]
 
 export function drawLayer(canvas: HTMLCanvasElement, layer: Layer, w: number, h: number, riftX: number, color: string) {
@@ -80,7 +80,7 @@ export function drawLayer(canvas: HTMLCanvasElement, layer: Layer, w: number, h:
         const lit = r()
         if (lit > layer.windows * 4) continue
         c.globalAlpha = lit < layer.windows * 0.35 ? 0.5 : 0.09
-        c.fillStyle = lit < layer.windows * 0.35 ? '#ffd9a0' : color
+        c.fillStyle = lit < layer.windows * 0.35 ? '#a98a5c' : color
         c.fillRect(wx, wy, 2.4, 3.6)
       }
       c.globalAlpha = 1

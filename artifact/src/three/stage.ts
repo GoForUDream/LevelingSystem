@@ -13,7 +13,7 @@ import { studio } from './textures'
 import { createWorld } from './world'
 
 export interface Frame { cx: number; feet: number; tall: number }
-export interface HeroState { form: number; color: string; deep: string; resting: boolean }
+export interface HeroState { form: number; color: string; deep: string; gate: number; resting: boolean }
 /** Camera angle per page: [turn, height angle, zoom, look up]. The city turns as you move through the app. */
 const VIEWS: Record<string, [number, number, number, number]> = {
   '/': [0, 0.06, 1, 0], '/goals': [0.55, -0.1, 0.9, 0.5], '/achievements': [-0.75, 0.05, 1.35, 0.1], '/stats': [0.95, 0.42, 0.75, 0], '/settings': [-0.4, 0.16, 1.7, 0.1],
@@ -28,9 +28,9 @@ export class Stage {
   private figure: Figure
   private debris = new Debris()
   private trail = new Trail()
-  private key = new THREE.SpotLight('#fff0dc', 52, 14, 0.42, 0.7, 1.6)
-  private rim = new THREE.SpotLight('#5cc8ff', 62, 20, 0.5, 0.8, 1.6)
-  private fill = new THREE.HemisphereLight('#7d93bd', '#0b0f1a', 0.5)
+  private key = new THREE.SpotLight('#dfe6f2', 27, 14, 0.42, 0.7, 1.6)
+  private rim = new THREE.SpotLight('#5cc8ff', 85, 20, 0.5, 0.8, 1.6)
+  private fill = new THREE.HemisphereLight('#5d6675', '#050608', 0.4)
   private composer: EffectComposer | null = null
   private bloom: UnrealBloomPass | null = null
 
@@ -47,6 +47,7 @@ export class Stage {
   private entered = false
   private close = 0
   private shake = 0
+  private open = 0
   private slow = 0
 
   private state: HeroState
@@ -87,11 +88,11 @@ export class Stage {
     this.state = state
     this.want = state.form
     this.world = createWorld(small)
-    this.world.setColors(state.color, state.deep)
+    this.world.setGate(state.gate, state.color, state.deep)
     this.world.u.uColor.value.set(state.color)
     this.world.u.uDeep.value.set(state.deep)
     this.scene.environment = studio(this.renderer, '#bcd4ff').texture
-    this.scene.environmentIntensity = 0.62
+    this.scene.environmentIntensity = 0.34
     const cloth = new THREE.Group()
     this.figure = new Figure(cloth)
     this.figure.setForm(state.form)
@@ -103,6 +104,7 @@ export class Stage {
     this.key.shadow.bias = -0.0004
     this.key.shadow.normalBias = 0.012
     this.key.shadow.camera.near = 1.5
+    if (small) this.key.intensity = 38 // he is tiny there: keep him readable
     this.rim.position.set(1.4, 4.6, -4)
     for (const l of [this.key, this.rim]) { l.target.position.set(0, 0.8, 0); this.scene.add(l, l.target) }
     this.scene.add(this.world.group, cloth, this.figure.root, this.debris.group, this.trail.mesh, this.fill)
@@ -144,7 +146,6 @@ export class Stage {
   setPage(path: string) { this.goalView = VIEWS[path] ?? VIEWS['/'] }
   setHero(change: Partial<HeroState>) {
     this.state = { ...this.state, ...change }
-    this.world.setColors(this.state.color, this.state.deep)
     this.want = this.state.form
   }
   /** The start-up window has closed: fly in. */
@@ -177,12 +178,17 @@ export class Stage {
   }
 
   // ---- behaviour ----
+  /** New armour, and the gate that goes with it. */
+  private become() {
+    this.world.setGate(this.state.gate, this.state.color, this.state.deep)
+    return this.figure.setForm(this.want)
+  }
   private begin(move: Move3, power = 0.5) { this.move = move; this.since = 0; this.power = power }
 
   private act(dt: number) {
     this.since += dt
     const { figure } = this, at = (moment: number) => this.since > moment && this.since - dt <= moment
-    if (!this.holding && this.changed && this.want !== figure.form) figure.setForm(this.want)
+    if (!this.holding && this.changed && this.want !== figure.form) this.become()
     const length = LENGTH3[this.move]
     if (length && this.since >= length) {
       if (this.move === 'evolve') { this.onCinema(false); this.grand = false }
@@ -229,7 +235,7 @@ export class Stage {
       if (at(0.4)) rift.energy += 1.2
       if (!this.changed && this.since > CHANGE_AT3 - 0.15) {
         this.changed = true
-        const { added } = figure.setForm(this.want)
+        const { added } = this.become()
         this.flying = added.map((o, i) => ({ o, from: new THREE.Vector3((Math.random() - 0.5) * 4, 0.6 + Math.random() * 2.2, 0.8 + Math.random() * 2), delay: 0.05 + (i / Math.max(1, added.length)) * 1.15, done: false }))
         this.debris.throw('dust', 60, feet, 2.2, 0.6)
         this.debris.slam(feet, 1)
@@ -286,12 +292,15 @@ export class Stage {
     const cx = this.frame.cx + (this.w / 2 - this.frame.cx) * c, cy = (this.frame.feet - this.frame.tall / 2) * (1 - c) + this.h * 0.52 * c
     this.camera.setViewOffset(this.w, this.h, this.w / 2 - cx, this.h / 2 - cy, this.w, this.h)
 
-    const at = this.wide ? new THREE.Vector3(0.1, 4.5, -6.5) : new THREE.Vector3(0.1, 4.3, -5)
-    this.world.update(dt, this.time, rift.energy, at, this.wide ? 0.5 : 0.45)
+    // The gate tears open as you arrive. Before an evolution it is choked shut, then bursts open one tier stronger.
+    const choke = this.move === 'evolve' && !this.changed ? Math.max(0.03, 1 - this.since / (CHANGE_AT3 - 0.3)) : 1
+    const wantOpen = this.entered ? choke : 0.06
+    this.open += (wantOpen - this.open) * (1 - Math.exp(-dt * (choke < 1 ? 9 : this.move === 'evolve' ? 6 : 1.6)))
+    this.world.update(dt, this.time, Math.min(0.8, rift.energy * 0.6), new THREE.Vector3(this.wide ? 0.1 : 0.15, 0, -4.1), this.wide ? 0.83 : 0.6, this.open, this.camera)
     this.rim.color.copy(this.world.u.uColor.value)
-    this.rim.intensity = 62 * (1 + rift.energy * 0.6)
-    this.fill.color.set('#7d93bd').lerp(this.world.u.uColor.value, 0.35)
-    if (this.bloom) this.bloom.strength = 0.3 + rift.energy * 0.2
+    this.rim.intensity = 85 * (0.25 + this.open * 0.75) * (1 + Math.min(1, rift.energy) * 0.35)
+    this.fill.color.set('#5d6675').lerp(this.world.u.uColor.value, 0.25)
+    if (this.bloom) this.bloom.strength = 0.3 + Math.min(1, rift.energy) * 0.12
   }
 
   private loop = (now: number) => {
@@ -314,14 +323,14 @@ export class Stage {
     if (this.stuck > 8) { this.onFail(); return }
     // Keep it smooth: if frames run late, draw fewer pixels, then drop the glow pass.
     this.heavy = gap > 38 && gap < 400 ? this.heavy + 1 : Math.max(0, this.heavy - 0.6)
-    if (this.heavy > 24) {
+    if (this.heavy > (this.ratio > 0.8 ? 14 : 24)) {
       this.heavy = 0
-      if (this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.78); this.resize() } else if (this.composer) { this.composer.dispose(); this.composer = this.bloom = null }
+      if (this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.78); this.resize() } else if (this.composer) { this.composer.dispose(); this.composer = this.bloom = null } else if (gap > 55) this.onFail() // nothing left to give up
     }
   }
 
   /** For tests: put the scene in a given moment without waiting for it. */
-  settle(seconds: number) { cancelAnimationFrame(this.raf); this.intro = 0; this.view = [...this.goalView]; this.heavy = -1e9; for (let i = 0; i < seconds * 40; i++) { this.time += 0.025; this.act(0.025) } }
+  settle(seconds: number) { cancelAnimationFrame(this.raf); this.intro = 0; this.open = 1; this.entered = true; this.view = [...this.goalView]; this.heavy = -1e9; for (let i = 0; i < seconds * 40; i++) { this.time += 0.025; this.act(0.025) } }
 
   dispose() {
     this.alive = false
