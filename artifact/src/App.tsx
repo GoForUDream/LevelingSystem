@@ -13,10 +13,14 @@ import Scene from '@/scene/Scene'
 import { useGraphics } from '@/three/mode'
 import Scene3D from '@/three/Scene3D'
 
-const AchievementsPage = lazy(() => import('@/pages/AchievementsPage'))
-const GoalsPage = lazy(() => import('@/pages/GoalsPage'))
-const StatsPage = lazy(() => import('@/pages/StatsPage'))
-const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
+const loadAchievements = () => import('@/pages/AchievementsPage')
+const AchievementsPage = lazy(loadAchievements)
+const loadGoals = () => import('@/pages/GoalsPage')
+const GoalsPage = lazy(loadGoals)
+const loadStats = () => import('@/pages/StatsPage')
+const StatsPage = lazy(loadStats)
+const loadSettings = () => import('@/pages/SettingsPage')
+const SettingsPage = lazy(loadSettings)
 
 // The artifact's address only carries a plain #name ("settings" is reserved by claude.ai).
 const NAMES: Record<string, string> = { '/goals': 'goals', '/achievements': 'achievements', '/stats': 'stats', '/settings': 'options' }
@@ -57,6 +61,12 @@ function Game() {
   const [booted, setBooted] = useState(false)
   const rank = rankAt(user?.level ?? 1)
   const solid = useGraphics() === '3d'
+  // Fetch the other pages once the first one is up, so that opening them is instant.
+  useEffect(() => {
+    if (!booted) return
+    const timer = setTimeout(() => { for (const load of [loadGoals, loadAchievements, loadStats, loadSettings]) void load().catch(() => {}) }, 2500)
+    return () => clearTimeout(timer)
+  }, [booted])
   const problem = storage === 'unavailable' || storage === 'slow' ? t(`storage.${storage}`) : null
   return (
     <div className={`game ${pathname === '/' ? '' : 'inner'} ${solid ? 'solid' : ''}`} style={{ '--rank': rank.color, '--deep': rank.deep } as React.CSSProperties}>

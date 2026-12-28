@@ -485,6 +485,14 @@
     "desc": "Chọn 2D nhẹ nếu máy nóng hoặc giật. Lựa chọn này chỉ áp dụng cho thiết bị đang dùng.",
     "unavailable": "Thiết bị này không chạy được 3D hoặc đang bật giảm chuyển động, nên app dùng bản 2D.",
     "3d": "3D đầy đủ",
-    "2d": "2D nhẹ"
+    "2d": "2D nhẹ",
+    "quality": "Mức đồ họa tối đa. App tự giảm độ nét khi máy không theo kịp.",
+    "high": "Cao",
+    "medium": "Vừa",
+    "low": "Nhẹ",
+    "screen": "màn hình {{hz}} Hz",
+    "sharp": "độ nét {{percent}}%",
+    "card": "Card đồ họa: {{card}}",
+    "builtIn": "Đây là card tích hợp. Nếu máy có card rời, vào Settings → System → Display → Graphics của Windows, đặt trình duyệt (hoặc app Claude) thành High performance rồi mở lại."
   }
 }

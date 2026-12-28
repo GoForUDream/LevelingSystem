@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { lookAt, rankAt } from '@/constants/ranks'
-import { giveUp, live } from './mode'
+import { currentQuality, giveUp, live } from './mode'
+import { refreshRate } from './pace'
 import type { Frame } from './stage'
 
 /** Where the warrior stands on the page: in the free space on a wide screen, inside the status panel otherwise. */
@@ -11,6 +12,15 @@ function measure(): { frame: Frame; wide: boolean } {
   if (!box?.width) return { wide: false, frame: { cx: w * 0.76, feet: 264, tall: 160 } }
   return { wide: false, frame: { cx: box.left + box.width / 2, feet: box.bottom + scrollY - 12, tall: box.height * 0.78 } }
 }
+
+/** Clocks the screen while nothing is being drawn yet. */
+const clockScreen = () => new Promise<number>((done) => {
+  const gaps: number[] = []
+  let last = 0
+  const tick = (now: number) => { if (last) gaps.push(now - last); last = now; if (gaps.length < 24) requestAnimationFrame(tick); else done(refreshRate(gaps)) }
+  requestAnimationFrame(tick)
+  setTimeout(() => done(refreshRate(gaps)), 900)
+})
 
 export default function Scene3D({ level, page, booted }: { level: number; page: string; booted: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -27,19 +37,20 @@ export default function Scene3D({ level, page, booted }: { level: number; page: 
       stage.setSize(w, height, frame, wide)
     }
     const skip = () => live.stage?.endCinema()
-    void Promise.all([import('./stage'), import('./gear').then((g) => g.openArmoury())]).then(([{ Stage }]) => {
+    void Promise.all([import('./stage'), import('./gear').then((g) => g.openArmoury()), clockScreen()]).then(async ([{ Stage }, , hz]) => {
       if (gone) return
       const rank = rankAt(now.current.level)
-      const stage = new Stage(canvas, { form: lookAt(now.current.level).form, color: rank.color, deep: rank.deep, gate: rank.gate, resting: live.resting })
+      const stage = new Stage(canvas, { form: lookAt(now.current.level).form, color: rank.color, deep: rank.deep, gate: rank.gate, resting: live.resting }, currentQuality(), hz)
       stage.onCinema = (on) => document.documentElement.classList.toggle('cinema', on)
       stage.onFail = giveUp
       live.stage = stage
       stage.setPage(now.current.page)
       if (now.current.booted) stage.enter()
       fit()
-      stage.start()
+      if (import.meta.env.DEV) stage.paused = 'hold3d' in window
+      await stage.start()
       canvas.classList.add('on')
-      if (import.meta.env.DEV) { stage.paused = 'hold3d' in window; Object.assign(window, { stage }) }
+      if (import.meta.env.DEV) Object.assign(window, { stage })
     }).catch((error: unknown) => { console.error('3D scene failed', error); if (!gone) giveUp() })
     addEventListener('resize', fit)
     addEventListener('pointerdown', skip)

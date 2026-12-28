@@ -98,16 +98,16 @@
 .status-gate { margin-top: 3px; font-size: 15px; font-weight: 600; color: var(--ink); } .status-gate b { font-family: 'Oxanium', sans-serif; font-size: 19px; font-weight: 800; color: var(--rank); text-shadow: 0 0 14px var(--rank); }
 .exp { margin-top: 18px; }
 .exp-track { height: 12px; background: rgba(125, 185, 255, 0.12); transform: skewX(-24deg); overflow: hidden; }
-.exp-track i { display: block; height: 100%; position: relative; background: linear-gradient(90deg, var(--deep), var(--rank)); transition: width 1.1s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.exp-track i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.6) 50%, transparent 60%); background-size: 260% 100%; animation: sheen 4.5s linear infinite; }
-@keyframes sheen { from { background-position: 160% 0; } to { background-position: -160% 0; } }
+.exp-track i { display: block; height: 100%; position: relative; overflow: hidden; background: linear-gradient(90deg, var(--deep), var(--rank)); transition: width 1.1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.exp-track i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.6) 50%, transparent 70%); width: 50%; animation: sheen 4.5s linear infinite; will-change: transform; }
+@keyframes sheen { from { transform: translateX(-160%); } to { transform: translateX(360%); } }
 .exp-text { margin-top: 8px; color: var(--dim); } .exp-text b { color: #fff; font-size: 18px; }
 .status-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
 .status-facts dt { font-size: 14px; color: var(--dim); }
 .status-facts dd { display: flex; align-items: baseline; gap: 5px; } .status-facts dd svg { align-self: center; }
 .status-facts b { font-size: 24px; line-height: 1.2; color: inherit; }
-.flame { color: #ffab4d; animation: flame 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
-@keyframes flame { 50% { transform: scale(1.12, 1.2) rotate(-3deg); filter: drop-shadow(0 0 8px #ff8a3d); } }
+.flame { color: #ffab4d; animation: flame 1.6s ease-in-out infinite; transform-origin: 50% 90%; will-change: transform; }
+@keyframes flame { 50% { transform: scale(1.12, 1.2) rotate(-3deg); } }
 .status-note { margin-top: 14px; font-size: 15px; line-height: 1.4; color: var(--dim); } .status-note b { font-weight: 700; }
 
 .week-month { position: relative; display: flex; align-items: center; gap: 9px; min-height: 40px; font-size: 18px; font-weight: 700; }
@@ -145,7 +145,7 @@
 .quest-done-btn:focus-visible::before, .quest-done-btn:active::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .quest-done-btn:is(:focus-visible, :active) { color: #04080f; }
 @media (hover: hover) { .quest-done-btn:hover::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .quest-done-btn:hover { color: #04080f; } }
 .quest-s { --line: color-mix(in srgb, var(--red) 50%, transparent); }
-.quest-s::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 42%, rgba(255, 140, 160, 0.22) 50%, transparent 58%); background-size: 300% 100%; animation: sheen 5s linear infinite; }
+.quest-s::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 30%, rgba(255, 140, 160, 0.22) 50%, transparent 70%); width: 45%; animation: sheen 5s linear infinite; will-change: transform; }
 .quest-new { animation: questNew 0.75s cubic-bezier(0.2, 0.9, 0.2, 1); }
 @keyframes questNew { 0% { opacity: 0; transform: scale(0.2, 0.02); filter: brightness(6); } 40% { opacity: 1; transform: scale(1, 0.05); filter: brightness(5); } 100% { transform: none; filter: none; } }
 

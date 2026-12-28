@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { startTransition, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageTitle } from '@/components/Shell'
 import { Comparison, ExpChart, Heatmap, HourChart, OutcomeChart } from '@/components/stats/Charts'
@@ -18,6 +18,13 @@ function Panel({ title, note, wide, i, children }: { title: string; note?: strin
       <div className="mt-4">{children}</div>
     </section>
   )
+}
+
+/** Charts are drawn one after another, so opening the page never blocks. */
+function Later({ turn, children }: { turn: number; children: ReactNode }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => { const timer = setTimeout(() => startTransition(() => setReady(true)), 40 + turn * 45); return () => clearTimeout(timer) }, [turn])
+  return ready ? children : <div style={{ height: 240 }} />
 }
 
 export default function StatsPage() {
@@ -40,9 +47,9 @@ export default function StatsPage() {
         <div className="grid grid-cols-2 gap-5">
           {facts.map(([k, v], i) => <div key={k} className="sys open-panel fact" style={{ '--i': i + 1 } as React.CSSProperties}><b className="num">{v}</b><span>{t(`stats.${k}`)}</span></div>)}
         </div>
-        <Panel i={2} title={t('stats.outcomes')}><OutcomeChart data={stats} /></Panel>
-        <Panel i={3} title={t('stats.expOverTime')}><ExpChart data={stats} /></Panel>
-        <Panel i={4} title={t('stats.hours')}><HourChart data={stats} /></Panel>
+        <Panel i={2} title={t('stats.outcomes')}><Later turn={0}><OutcomeChart data={stats} /></Later></Panel>
+        <Panel i={3} title={t('stats.expOverTime')}><Later turn={1}><ExpChart data={stats} /></Later></Panel>
+        <Panel i={4} title={t('stats.hours')}><Later turn={2}><HourChart data={stats} /></Later></Panel>
         <Panel i={5} title={t('stats.activity')}><Heatmap data={stats} /></Panel>
         {stats.monthly_comparison && <Panel i={6} title={t('stats.monthly')}><Comparison data={stats.monthly_comparison} /></Panel>}
         {stats.yearly_comparison && <Panel i={7} title={t('stats.yearly')}><Comparison data={stats.yearly_comparison} /></Panel>}
