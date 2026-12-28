@@ -329,6 +329,14 @@
     "desc": "Pick light 2D if this device gets hot or stutters. The choice only applies to this device.",
     "unavailable": "This device cannot run 3D, or it asks for reduced motion, so the app uses the 2D version.",
     "3d": "Full 3D",
-    "2d": "Light 2D"
+    "2d": "Light 2D",
+    "quality": "Highest graphics level. The app lowers sharpness by itself when this device cannot keep up.",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "screen": "{{hz}} Hz screen",
+    "sharp": "{{percent}}% sharpness",
+    "card": "Graphics card: {{card}}",
+    "builtIn": "This is a built-in card. If this computer also has a separate one, open Windows Settings → System → Display → Graphics, set the browser (or the Claude app) to High performance, then reopen it."
   }
 }

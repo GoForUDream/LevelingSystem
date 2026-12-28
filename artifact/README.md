@@ -43,3 +43,7 @@ To change a piece, edit `sculpt/sculpt.c`, then run (needs gcc, Python with nump
     node sculpt/pack.mjs 0.0015
 
 `src/three/gear.ts` lists which pieces each of the 12 forms wears, and `src/three/surface.ts` holds the steel, rust and ember materials. The pictures for the light 2D version (`src/assets/warrior/`) come from `sprites.html`: open it from the dev server and save what `sheet(0)` to `sheet(11)` and `strip()` return.
+
+## Keeping it smooth
+
+`src/three/pace.ts` draws on an even beat of the screen (60 to 82 pictures a second on common screens) and changes sharpness as frames run late or on time. `src/three/picture.ts` holds the finishing passes, and the far city and sky are drawn at half size, only when needed. Settings shows the live frame rate and the graphics card in use.

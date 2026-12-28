@@ -164,12 +164,12 @@ function creep(u: Shared) {
     vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
     fragmentShader: `varying vec3 w;uniform float uTime,uEnergy;uniform vec3 uColor,uDeep;${NOISE}
 void main(){float f=fbm(w.xz*.8+vec2(sin(uTime*.1)*.4,-uTime*.22)+w.y*3.);float near=smoothstep(4.6,.6,length(w.xz-vec2(0.,-1.2)));
- float a=smoothstep(.34,.8,f)*near*(.5+uEnergy*.2);vec3 c=mix(vec3(.05,.055,.07),uColor*.42+uDeep*.3,smoothstep(1.5,-3.2,w.z));gl_FragColor=vec4(c,a);
+ float a=smoothstep(.34,.8,f)*near*(.57+uEnergy*.2);vec3 c=mix(vec3(.05,.055,.07),uColor*.42+uDeep*.3,smoothstep(1.5,-3.2,w.z));gl_FragColor=vec4(c,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`,
   }), group = new THREE.Group()
-  for (const y of [0.05, 0.2, 0.38]) {
+  for (const y of [0.06, 0.3]) {
     const sheet = new THREE.Mesh(new THREE.CircleGeometry(4.8, 32).rotateX(-Math.PI / 2), m)
     sheet.position.set(0, y, -1.2)
     group.add(sheet)
@@ -194,12 +194,13 @@ function embers(u: Shared, count: number) {
 }
 
 export function createWorld(small: boolean) {
-  const u = sharedUniforms(), group = new THREE.Group(), gate = createGate(u)
-  group.add(sky(u), city(u, small ? 260 : 460), gate.group, rooftop(), creep(u), embers(u, small ? 40 : 90), rain(u, small ? 170 : 460))
+  const u = sharedUniforms(), group = new THREE.Group(), far = new THREE.Scene(), gate = createGate(u)
+  far.add(sky(u), city(u, small ? 260 : 460)) // drawn apart, smaller and less often
+  group.add(gate.group, rooftop(), creep(u), embers(u, small ? 40 : 90), rain(u, small ? 170 : 460))
   const color = new THREE.Color(), deep = new THREE.Color()
   let nextBolt = 5
   return {
-    group, u,
+    group, far, u,
     setGate(tier: number, light: string, shade: string) { gate.setTier(tier); color.set(light); deep.set(shade) },
     /** `at` and `scale` place the gate; the layout decides them. */
     update(dt: number, time: number, energy: number, at: THREE.Vector3, scale: number, open: number, camera: THREE.Camera) {
