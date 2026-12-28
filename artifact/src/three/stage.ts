@@ -9,6 +9,7 @@ import { rift } from '@/scene/energy'
 import { Debris, Trail } from './debris'
 import { Figure } from './figure'
 import { CHANGE_AT3, LENGTH3, pose3, stand, type Move3, type P3, type Pose3 } from './poses'
+import { fire } from './surface'
 import { studio } from './textures'
 import { createWorld } from './world'
 
@@ -28,7 +29,7 @@ export class Stage {
   private figure: Figure
   private debris = new Debris()
   private trail = new Trail()
-  private key = new THREE.SpotLight('#dfe6f2', 27, 14, 0.42, 0.7, 1.6)
+  private key = new THREE.SpotLight('#dfe6f2', 36, 14, 0.42, 0.7, 1.6)
   private rim = new THREE.SpotLight('#5cc8ff', 85, 20, 0.5, 0.8, 1.6)
   private fill = new THREE.HemisphereLight('#5d6675', '#050608', 0.4)
   private composer: EffectComposer | null = null
@@ -104,7 +105,7 @@ export class Stage {
     this.key.shadow.bias = -0.0004
     this.key.shadow.normalBias = 0.012
     this.key.shadow.camera.near = 1.5
-    if (small) this.key.intensity = 38 // he is tiny there: keep him readable
+    if (small) this.key.intensity = 58 // he is tiny there: keep him readable
     this.rim.position.set(1.4, 4.6, -4)
     for (const l of [this.key, this.rim]) { l.target.position.set(0, 0.8, 0); this.scene.add(l, l.target) }
     this.scene.add(this.world.group, cloth, this.figure.root, this.debris.group, this.trail.mesh, this.fill)
@@ -313,6 +314,7 @@ export class Stage {
     this.slow = Math.max(0, this.slow - real)
     const dt = this.slow > 0 ? real * 0.08 : real
     this.time += dt
+    fire.value = this.time
     rift.energy *= Math.exp(-dt * 1.1)
     this.act(dt)
     this.shoot(real)

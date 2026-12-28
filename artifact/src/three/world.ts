@@ -94,7 +94,7 @@ function rooftop() {
   const map = paving(true), bump = paving(false)
   map.colorSpace = THREE.SRGBColorSpace
   for (const t of [map, bump]) t.repeat.setScalar(0.17)
-  const top = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 5, roughnessMap: bump, roughness: 0.62, metalness: 0.1, color: '#25272c', envMapIntensity: 0.4 })
+  const top = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 5, roughnessMap: bump, roughness: 0.62, metalness: 0.1, color: '#191a1f', envMapIntensity: 0.4 })
   const rock = new THREE.MeshStandardMaterial({ color: '#1b1d23', envMapIntensity: 0.4, roughness: 0.95, flatShading: true })
   const base = new THREE.Mesh(slab, [top, rock])
   base.position.y = -0.04

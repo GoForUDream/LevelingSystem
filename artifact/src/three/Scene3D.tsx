@@ -27,7 +27,7 @@ export default function Scene3D({ level, page, booted }: { level: number; page: 
       stage.setSize(w, height, frame, wide)
     }
     const skip = () => live.stage?.endCinema()
-    void import('./stage').then(({ Stage }) => {
+    void Promise.all([import('./stage'), import('./gear').then((g) => g.openArmoury())]).then(([{ Stage }]) => {
       if (gone) return
       const rank = rankAt(now.current.level)
       const stage = new Stage(canvas, { form: lookAt(now.current.level).form, color: rank.color, deep: rank.deep, gate: rank.gate, resting: live.resting })

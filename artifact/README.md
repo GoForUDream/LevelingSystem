@@ -32,3 +32,14 @@ npm run build    # dist/ holds the files to host
 - Missed quests are settled when the app is opened, one penalty per missed occurrence.
 - A streak drops to 0 as soon as a full day is missed.
 - There is no login; the artifact is private to its owner.
+
+## The warrior's model
+
+He is carved in code. `sculpt/sculpt.c` describes every piece of armour as a distance function; the app only loads the result, `src/three/warrior.bin`.
+
+To change a piece, edit `sculpt/sculpt.c`, then run (needs gcc, Python with numpy and scikit-image):
+
+    python3 sculpt/bake.py 3.5
+    node sculpt/pack.mjs 0.0015
+
+`src/three/gear.ts` lists which pieces each of the 12 forms wears, and `src/three/surface.ts` holds the steel, rust and ember materials. The pictures for the light 2D version (`src/assets/warrior/`) come from `sprites.html`: open it from the dev server and save what `sheet(0)` to `sheet(11)` and `strip()` return.

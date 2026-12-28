@@ -1,0 +1,16 @@
+<body style="margin:0;background:#000"><script type=module>
+// Draws the pictures used by the light 2D version. Open it from the dev server; see README.
+import * as THREE from 'three'
+import {Figure} from '/src/three/figure.ts';import {pose3,stand} from '/src/three/poses.ts';import {openArmoury} from '/src/three/gear.ts';import {studio} from '/src/three/textures.ts';import {RANK_LADDER as R} from '/src/constants/ranks.ts';import {fire} from '/src/three/surface.ts'
+await openArmoury()
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.2;r.shadowMap.enabled=true;r.setClearColor(0,0)
+const s=new THREE.Scene();s.environment=studio(r,'#bcd4ff').texture;s.environmentIntensity=.5
+const key=new THREE.DirectionalLight('#e6ebf5',2.7);key.position.set(-2.4,3.5,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-2,right:2,top:3,bottom:-1.5});key.shadow.normalBias=.012;s.add(key)
+const rims=[[2.4,3,-3.4],[-2.6,2.4,-3]].map(p=>{const l=new THREE.DirectionalLight('#fff',2.4);l.position.set(...p);s.add(l);return l})
+const shot=(f,pose,yaw,w,h,span,cx,cy)=>{const g=new THREE.Group();s.add(g);const fig=new Figure(g);fig.setForm(f);g.add(fig.root);fig.root.rotation.y=yaw;rims.forEach(l=>l.color.set(R[f].color));fire.value=1.3;fig.apply(pose);for(let k=0;k<110;k++)fig.tick(.016,k*.016,.5)
+ const half=span/2,cam=new THREE.OrthographicCamera(-half,half,half*h/w,-half*h/w,.1,20);cam.position.set(cx,cy+.35,6);cam.lookAt(cx,cy,0);r.setSize(w,h,false);r.render(s,cam);s.remove(g);fig.dispose()}
+const W=400,H=460,out=document.createElement('canvas'),c=out.getContext('2d')
+window.sheet=(f)=>{out.width=W*6;out.height=H;const high=t=>{const p=pose3('attack',t,f,.9);p.extra=[0,0,0];return p},low=(p,z)=>({...p,hips:[p.hips[0],p.hips[1],p.hips[2]-z],footR:[p.footR[0],p.footR[1],p.footR[2]-z],footL:[p.footL[0],p.footL[1],p.footL[2]-z],handR:[p.handR[0],p.handR[1],p.handR[2]-z],handL:[p.handL[0],p.handL[1],p.handL[2]-z]})
+ ;[[stand(f),-.42],[high(.56),-1.05],[low(pose3('attack',.8,f,.9),.45),-1.05],[pose3('rest',0,f),-.42],[pose3('cheer',1,f),-.2],[pose3('hurt',.5,f),-.6]].forEach(([p,y],i)=>{shot(f,p,y,W,H,2.7,0,1.47);c.drawImage(r.domElement,i*W,0)});return out.toDataURL('image/webp',.86)}
+window.strip=()=>{out.width=152*12;out.height=184;for(let f=0;f<12;f++){shot(f,stand(f),-.42,152,184,1.72,-.06,.98);c.drawImage(r.domElement,f*152,0)}return out.toDataURL('image/webp',.88)}
+document.title='ok'</script>

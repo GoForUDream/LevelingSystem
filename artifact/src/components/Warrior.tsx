@@ -1,81 +1,83 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import portraits from '@/assets/warrior/portraits.webp'
 import { lookAt } from '@/constants/ranks'
 import { hero, LEVEL_UP_MS, type HeroCue } from '@/lib/fx'
 import { live as scene, setResting, useGraphics } from '@/three/mode'
 import { surge } from '@/scene/energy'
-import { CHANGE_AT, drawWarrior, heightOf, LENGTH, moveTo, stance, type Look, type Move, type Pose } from '@/scene/warrior'
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const SHEETS = Object.entries(import.meta.glob<string>('@/assets/warrior/form-*.webp', { eager: true, import: 'default', query: '?url' }))
+const sheetOf = (form: number) => SHEETS.find(([path]) => path.endsWith(`form-${form}.webp`))![1]
 
 /** A still of one form; `hidden` shows only its outline. */
 export function WarriorPortrait({ level, hidden }: { level: number; hidden: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current!, c = canvas.getContext('2d')!
-    const w = 76, h = 92, dpr = Math.min(devicePixelRatio || 1, 2)
-    canvas.width = w * dpr; canvas.height = h * dpr
-    c.setTransform(dpr, 0, 0, dpr, 0, 0)
-    c.save()
-    const look = lookAt(level), zoom = 0.98 - look.form * 0.02
-    c.translate(w * 0.52, h - 4)
-    c.scale(zoom, zoom)
-    drawWarrior(c, stance(), look, 1.2)
-    c.restore()
-    if (hidden) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#1c2c49'; c.fillRect(0, 0, w, h) }
-  }, [level, hidden])
-  return <canvas ref={ref} className="portrait" aria-hidden="true" />
+  return <span className="portrait still" aria-hidden="true" style={{ backgroundImage: `url(${portraits})`, backgroundPositionX: `${(lookAt(level).form / 11) * 100}%`, filter: hidden ? 'brightness(0.12)' : undefined }} />
 }
 
 interface Props { level: number; open: number; total: number; expLeft: number; name: string }
 type Bit = { x: number; y: number; vx: number; vy: number; life: number; full: number; size: number; kind: 'spark' | 'dust' }
+type Move = 'idle' | 'rest' | 'attack' | 'cheer' | 'hurt' | 'evolve'
+/** Pictures on a sheet, left to right. */
+const STAND = 0, RAISED = 1, STRUCK = 2, SEATED = 3, CHEER = 4, KNEEL = 5
+const LENGTH: Partial<Record<Move, number>> = { attack: 1.25, cheer: 2.2, hurt: 1.9, evolve: 3.4 }, CHANGE_AT = 1.5, HIT_AT = 0.52
+/** Each picture is 2.7 m wide; his soles are a little above its lower edge. */
+const SPAN = 2.7, RATIO = 460 / 400, SOLE = 0.026
 
-/** The light, flat version of the warrior. */
+/** The light version: the same warrior as pictures, with movement, sparks and dust drawn over them. */
 function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'total'>) {
   const ref = useRef<HTMLCanvasElement>(null)
   const live = useRef({ level, open, total })
-  const cue = useRef<(c: HeroCue) => void>(() => {})
+  const redraw = useRef(() => {})
 
   useEffect(() => {
     live.current = { level, open, total }
-    if (calm()) cue.current({ move: 'cheer' })
+    if (calm()) redraw.current()
   }, [level, open, total])
 
   useEffect(() => {
-    const canvas = ref.current!, c = canvas.getContext('2d')!
-    const figure = document.createElement('canvas'), fc = figure.getContext('2d')!
+    const canvas = ref.current!, c = canvas.getContext('2d')!, tint = document.createElement('canvas'), tc = tint.getContext('2d')!
     let look = lookAt(live.current.level), holding = false // the level-up window plays before the body changes
-    let move: Move = 'idle', since = 0, power = 0.5, next: Look | null = null
-    let now: Pose = stance(), x = 0, facing = -1, goal: number | null = null, wait = 3
-    let w = 0, h = 0, unit = 1, red = 0, shock = 0, frame = 0, last = 0, seen = true
-    let bits: Bit[] = [], trail: [number, number][] = []
+    let move: Move = 'idle', since = 0, power = 0.5, next: ReturnType<typeof lookAt> | null = null
+    let w = 0, h = 0, unit = 1, red = 0, shock = 0, raf = 0, last = 0, seen = true, shown = STAND, before = STAND, blend = 1
+    let bits: Bit[] = []
+    const sheets = new Map<number, HTMLImageElement>()
+    const sheet = (form: number) => {
+      let img = sheets.get(form)
+      if (!img) { img = new Image(); img.onload = () => { if (calm()) redraw.current() }; img.src = sheetOf(form); sheets.set(form, img) }
+      return img
+    }
+    sheet(look.form)
 
     const layout = () => {
-      const box = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2)
-      w = canvas.clientWidth || box.width; h = canvas.clientHeight || box.height
-      for (const el of [canvas, figure]) { el.width = w * dpr; el.height = h * dpr }
+      const dpr = Math.min(devicePixelRatio || 1, 2)
+      w = canvas.clientWidth; h = canvas.clientHeight
+      for (const el of [canvas, tint]) { el.width = w * dpr; el.height = h * dpr }
       c.setTransform(dpr, 0, 0, dpr, 0, 0)
-      fc.setTransform(dpr, 0, 0, dpr, 0, 0)
-      unit = (h / 1.5 - 34) / 178 // the canvas is taller than its box, so leaps are not cut off
+      tc.setTransform(dpr, 0, 0, dpr, 0, 0)
+      unit = (h / 1.5 - 34) / 2.1 // pixels per metre; the canvas is taller than its box, so leaps are not cut off
     }
-    const start = (m: Move, strength = 0.5) => { move = m; since = 0; power = strength; trail = [] }
+    const start = (m: Move, strength = 0.5) => { move = m; since = 0; power = strength }
     /** Steel sparks fly and fall; dust rolls out low and hangs. */
     const throwUp = (kind: Bit['kind'], n: number, bx: number, by: number, speed: number) => {
       for (let i = 0; i < n; i++) {
         const a = kind === 'spark' ? -Math.PI * (0.1 + Math.random() * 0.8) : Math.random() < 0.5 ? -0.15 : Math.PI + 0.15
         const v = speed * (0.3 + Math.random() * 0.9), life = kind === 'spark' ? 0.25 + Math.random() * 0.5 : 0.7 + Math.random() * 0.9
-        bits.push({ x: bx + (Math.random() - 0.5) * 14 * unit, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (kind === 'dust' ? Math.random() * 26 : 0), life, full: life, size: (kind === 'spark' ? 1 + Math.random() : 5 + Math.random() * 9) * unit, kind })
+        bits.push({ x: bx + (Math.random() - 0.5) * 0.25 * unit, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (kind === 'dust' ? Math.random() * 26 : 0), life, full: life, size: (kind === 'spark' ? 1 + Math.random() : 0.06 * unit * (1 + Math.random() * 1.6)), kind })
       }
     }
-    const place = () => w / 2 + x * Math.max(0, w / 2 - 50 * unit)
+    const picture = () => {
+      if (move === 'attack') return since < 0.12 || since > 1.05 ? STAND : since < HIT_AT ? RAISED : STRUCK
+      if (move === 'evolve') return since < CHANGE_AT ? KNEEL : CHEER
+      return move === 'rest' ? SEATED : move === 'cheer' ? CHEER : move === 'hurt' ? KNEEL : STAND
+    }
 
     const draw = (time: number) => {
-      const ground = h - 24, room = Math.max(0, w / 2 - 50 * unit)
+      const ground = h - 24
       c.clearRect(0, 0, w, h)
-      // The ledge, lit from the rift above
-      const half = Math.min(w * 0.47, 150 * unit)
-      const rock = c.createLinearGradient(0, ground, 0, h)
-      rock.addColorStop(0, '#1a2740'); rock.addColorStop(1, '#05080f')
+      // The ledge, lit from the gate behind
+      const half = Math.min(w * 0.47, 1.75 * unit), rock = c.createLinearGradient(0, ground, 0, h)
+      rock.addColorStop(0, '#1b1d24'); rock.addColorStop(1, '#050608')
       c.fillStyle = rock
       c.beginPath()
       ;[[-1, 3], [-0.86, -2], [-0.5, 0], [-0.2, -2], [0.15, 0], [0.55, -3], [0.9, 0], [1, 5], [0.78, 13], [0.5, 15], [0.28, 24], [-0.1, 19], [-0.4, 24], [-0.72, 13]].forEach(([px, py], i) => {
@@ -85,46 +87,31 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
       c.fill()
       const pool = c.createRadialGradient(w / 2, ground, 0, w / 2, ground, half)
       pool.addColorStop(0, look.color); pool.addColorStop(1, 'transparent')
-      c.save(); c.globalAlpha = 0.45; c.scale(1, 0.12); c.translate(0, ground / 0.12 - ground); c.fillStyle = pool; c.fillRect(0, ground - half, w, half * 2); c.restore()
+      c.save(); c.globalAlpha = 0.4; c.scale(1, 0.12); c.translate(0, ground / 0.12 - ground); c.fillStyle = pool; c.fillRect(0, ground - half, w, half * 2); c.restore()
 
-      const cx = w / 2 + x * room, s = unit
-      c.fillStyle = 'rgba(2,4,9,.6)'
-      c.beginPath(); c.ellipse(cx + facing * now.shift * -s, ground + 1, 20 * s * (1 - Math.min(0.5, now.lift / 60)), 3.4 * s, 0, 0, 6.3); c.fill()
-      fc.save()
-      fc.clearRect(0, 0, w, h)
-      fc.translate(cx - facing * now.shift * s, ground)
-      fc.scale(facing * s, s)
-      const tip = drawWarrior(fc, now, look, time)
-      fc.restore()
-      if (move === 'attack' && since > 0.4 && since < 0.8) trail.push([cx - facing * now.shift * s + tip[0] * facing * s, ground + tip[1] * s])
-      else if (trail.length) trail.splice(0, 2)
-      if (trail.length > 9) trail.shift()
-      fc.save()
-      fc.globalCompositeOperation = 'source-atop'
-      const lit = fc.createLinearGradient(0, ground - 105 * s, 0, ground) // the rift's light falls from above
-      lit.addColorStop(0, look.color); lit.addColorStop(0.55, 'transparent')
-      fc.globalAlpha = 0.26
-      fc.fillStyle = lit
-      fc.fillRect(0, 0, w, h)
-      if (red > 0.02) { fc.globalAlpha = red * 0.6; fc.fillStyle = '#e02a44'; fc.fillRect(0, 0, w, h) }
-      fc.restore()
-      if (trail.length > 2) { // the sweep of the blade: one pale steel crescent
-        c.save()
-        c.globalAlpha = 0.55
-        c.fillStyle = '#dfe9f5'
-        c.beginPath()
-        trail.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p)))
-        const [ax, ay] = [cx - facing * now.shift * s, ground - 62 * s]
-        for (let i = trail.length - 1; i >= 0; i--) { const q = 1 - 0.3 * (i / trail.length); c.lineTo(ax + (trail[i][0] - ax) * q, ay + (trail[i][1] - ay) * q) }
-        c.fill()
-        c.restore()
+      const img = sheet(look.form), air = move === 'attack' && since > 0.12 && since < HIT_AT ? Math.sin(((since - 0.12) / (HIT_AT - 0.12)) * Math.PI) * (0.12 + power * 0.35) : 0
+      const tremble = move === 'evolve' && since < CHANGE_AT ? Math.sin(time * 90) * since * 0.012 : move === 'hurt' ? Math.sin(time * 40) * Math.max(0, 0.02 - since * 0.02) : 0
+      const breath = move === 'attack' ? 0 : Math.sin(time * 1.8) * 0.006, fw = SPAN * unit, fh = fw * RATIO, cx = w / 2 + 0.12 * unit
+      c.fillStyle = 'rgba(0,0,0,.6)'
+      c.beginPath(); c.ellipse(cx, ground + 1, 0.42 * unit * (1 - air), 0.05 * unit, 0, 0, 6.3); c.fill()
+      if (img.complete && img.naturalWidth) {
+        tc.clearRect(0, 0, w, h)
+        const put = (n: number, alpha: number) => { tc.globalAlpha = alpha; const tall = fh * (1 + breath); tc.drawImage(img, (n * img.naturalWidth) / 6, 0, img.naturalWidth / 6, img.naturalHeight, cx - fw / 2 + tremble * unit, ground - tall * (1 - SOLE) - air * unit, fw, tall) }
+        if (blend < 1) put(before, 1 - blend)
+        put(shown, blend)
+        tc.globalAlpha = 1
+        if (red > 0.02) { tc.save(); tc.globalCompositeOperation = 'source-atop'; tc.globalAlpha = red * 0.5; tc.fillStyle = '#e02a44'; tc.fillRect(0, 0, w, h); tc.restore() }
+        c.drawImage(tint, 0, 0, w, h)
       }
-      c.drawImage(figure, 0, 0, w, h)
+      if (move === 'attack' && since > HIT_AT - 0.04 && since < HIT_AT + 0.16) { // the sweep of the blade
+        const k = (since - HIT_AT + 0.04) / 0.2, x = cx - 0.1 * unit, y = ground - 1.05 * unit
+        c.save(); c.globalAlpha = (1 - k) * 0.6; c.strokeStyle = '#e4edf7'; c.lineWidth = 0.16 * unit * (1 - k); c.beginPath(); c.arc(x, y, 1.12 * unit, Math.PI * (0.88 + k * 0.05), Math.PI * 1.55); c.stroke(); c.restore()
+      }
       if (shock > 0) {
         c.globalAlpha = shock * 0.7
         c.strokeStyle = '#cdbfa6'
         c.lineWidth = 1 + 3 * shock
-        c.beginPath(); c.ellipse(cx, ground + 2, (1.05 - shock) * 125 * s, (1.05 - shock) * 13 * s, 0, 0, 6.3); c.stroke()
+        c.beginPath(); c.ellipse(cx, ground + 2, (1.05 - shock) * 1.5 * unit, (1.05 - shock) * 0.16 * unit, 0, 0, 6.3); c.stroke()
       }
       for (const k of bits) {
         const left = k.life / k.full
@@ -142,47 +129,33 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
       c.globalAlpha = 1
     }
 
-    const step = (dt: number, time: number) => {
+    const step = (dt: number) => {
       since += dt
       if (!holding && !next && live.current.level !== look.level) look = lookAt(live.current.level)
-      const length = LENGTH[move]
-      if (length && since >= length) {
-        now.blade -= Math.round(now.blade / 6.2832) * 6.2832
-        start('idle')
-        wait = 2.5
-      }
+      if (LENGTH[move] && since >= LENGTH[move]!) start('idle')
       const resting = live.current.open === 0
       if (move === 'idle' && resting && since > 1.2) start('rest')
       if (move === 'rest' && !resting) start('idle')
-      if (move === 'idle') {
-        wait -= dt
-        if (wait < 0) { goal = Math.random() * 1.6 - 0.8; facing = goal > x ? 1 : -1; start('walk') }
-      }
-      if (move === 'walk') {
-        x += facing * dt * 0.24
-        if (goal === null || (goal - x) * facing <= 0) { goal = null; wait = 4 + Math.random() * 6; start('idle') }
-      }
-      const target = moveTo(move, move === 'idle' || move === 'rest' ? time : since, look.form, power)
-      const ease = 1 - Math.exp(-dt * (move === 'attack' ? 34 : move === 'cheer' || move === 'walk' ? 16 : 8))
-      for (const k of Object.keys(now) as (keyof Pose)[]) now[k] += (target[k] - now[k]) * ease
-
+      const want = picture()
+      if (want !== shown) { before = shown; shown = want; blend = 0 }
+      blend = Math.min(1, blend + dt * (move === 'attack' ? 14 : 5))
       const at = (moment: number) => since > moment && since - dt <= moment
-      if (move === 'attack' && at(0.65)) {
-        const hit = place() + facing * 72 * unit
+      if (move === 'attack' && at(HIT_AT + 0.02)) {
+        const hit = w / 2 - 0.85 * unit
         throwUp('spark', 10 + Math.round(power * 22), hit, h - 27, 170 + power * 160)
         throwUp('dust', 6 + Math.round(power * 12), hit, h - 26, 60 + power * 70)
         if (power > 0.5) shock = 1
       }
       if (move === 'evolve') {
-        if (since < CHANGE_AT && Math.random() < 0.35 + since * 0.4) throwUp('dust', 2, place(), h - 26, 30 + since * 60)
+        if (since < CHANGE_AT && Math.random() < 0.35 + since * 0.4) throwUp('dust', 2, w / 2, h - 26, 30 + since * 60)
         if (next && since >= CHANGE_AT - 0.12) { // new armour comes out of the dust cloud
           look = next
           next = null
           shock = 1
           surge(1)
-          throwUp('dust', 46, place(), h - 30, 190)
-          for (let i = 0; i < 26; i++) throwUp('dust', 1, place() + (Math.random() - 0.5) * 34 * unit, h - 26 - Math.random() * 95 * unit, 40)
-          throwUp('spark', 40, place(), h - 50 * unit, 320)
+          throwUp('dust', 46, w / 2, h - 30, 190)
+          for (let i = 0; i < 26; i++) throwUp('dust', 1, w / 2 + (Math.random() - 0.5) * 0.7 * unit, h - 26 - Math.random() * 1.8 * unit, 40)
+          throwUp('spark', 40, w / 2, h - unit, 320)
         }
       }
       red = move === 'hurt' ? 0.5 + 0.5 * Math.sin(since * 22) * Math.max(0, 1 - since) : Math.max(0, red - dt * 3)
@@ -197,41 +170,43 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
       bits = bits.filter((k) => k.life > 0)
     }
 
-    const still = () => { look = lookAt(live.current.level); now = moveTo(live.current.open ? 'idle' : 'rest', 1, look.form); draw(1.2) }
-    cue.current = (q) => {
-      if (calm()) { still(); return }
-      if (q.level) { holding = false; next = lookAt(q.level); start('evolve'); return }
+    redraw.current = () => { look = lookAt(live.current.level); shown = live.current.open ? STAND : SEATED; blend = 1; draw(1.2) }
+    layout()
+    const onHero = (e: Event) => {
+      if (calm()) return
+      const q = (e as CustomEvent<HeroCue>).detail
       if (move !== 'evolve') start(q.move ?? 'attack', q.power)
     }
-    layout()
-    const onHero = (e: Event) => cue.current((e as CustomEvent<HeroCue>).detail)
     let timer = 0
     const onLevel = (e: Event) => {
+      if (calm()) return
       holding = true
-      timer = window.setTimeout(() => cue.current({ level: (e as CustomEvent<{ level: number }>).detail.level }), LEVEL_UP_MS + 150)
+      const to = lookAt((e as CustomEvent<{ level: number }>).detail.level)
+      sheet(to.form)
+      timer = window.setTimeout(() => { holding = false; next = to; start(to.form === look.form ? 'cheer' : 'evolve'); if (to.form === look.form) { look = to; next = null } }, LEVEL_UP_MS + 150)
     }
     // The body must not change while the level-up window is still on its way.
     const onSoon = () => { holding = true }
     addEventListener('hero', onHero)
     addEventListener('level-soon', onSoon)
     addEventListener('level-up', onLevel)
-    const sizes = new ResizeObserver(() => { layout(); if (calm()) still() })
+    const sizes = new ResizeObserver(() => { layout(); if (calm()) redraw.current() })
     sizes.observe(canvas)
     const watch = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting })
     watch.observe(canvas)
     const loop = (stamp: number) => {
-      frame = requestAnimationFrame(loop)
+      raf = requestAnimationFrame(loop)
       const gap = stamp - last
       if (gap < 15) return
       last = stamp
       if (!seen || document.hidden) return
-      step(Math.min(0.05, gap / 1000), stamp / 1000)
+      step(Math.min(0.05, gap / 1000))
       draw(stamp / 1000)
     }
-    if (calm()) still()
-    else frame = requestAnimationFrame(loop)
+    if (calm()) redraw.current()
+    else raf = requestAnimationFrame(loop)
     return () => {
-      cancelAnimationFrame(frame)
+      cancelAnimationFrame(raf)
       clearTimeout(timer)
       removeEventListener('hero', onHero)
       removeEventListener('level-soon', onSoon)
@@ -244,7 +219,7 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
   return <canvas ref={ref} aria-hidden="true" />
 }
 
-/** The warrior under the crystal. He fights, rests, takes hits and grows stronger along with the player. */
+/** The warrior before the gate. He fights, rests, takes hits and grows stronger along with the player. */
 export default function Warrior({ level, open, total, expLeft, name }: Props) {
   const { t } = useTranslation()
   const solid = useGraphics() === '3d'
@@ -270,7 +245,7 @@ export default function Warrior({ level, open, total, expLeft, name }: Props) {
     const lines = open ? [t('hero.open', { count: open, name }), t('hero.exp', { count: expLeft, name })] : [t(total ? 'hero.done' : 'hero.none', { name }), t('hero.exp', { count: expLeft, name })]
     setLine(lines[Math.floor(Math.random() * lines.length)])
   }
-  const tall = solid ? 0.84 : heightOf(lookAt(level)) / 178
+  const tall = 0.84
   return (
     <div className="hero">
       {!solid && <FlatWarrior level={level} open={open} total={total} />}

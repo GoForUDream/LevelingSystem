@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { surfaces } from './gear'
 
 /** Black cloth, torn to strips at the bottom, with a worn gold line on the last forms. */
 function rag(gold: boolean) {
@@ -7,7 +6,7 @@ function rag(gold: boolean) {
   canvas.width = canvas.height = 256
   const c = canvas.getContext('2d')!
   const shade = c.createLinearGradient(0, 0, 0, 256)
-  shade.addColorStop(0, '#22242d'); shade.addColorStop(1, '#0e0f14')
+  shade.addColorStop(0, '#2a1512'); shade.addColorStop(1, '#0c0807')
   c.fillStyle = shade
   c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 0); c.lineTo(256, 200)
   for (let i = 0; i <= 22; i++) c.lineTo(256 - (i / 22) * 256, i % 2 ? 236 + Math.sin(i * 5.1) * 18 : 176 + Math.sin(i * 3.7) * 34)
@@ -29,14 +28,13 @@ export class Cape {
   private fresh = true
 
   private width: number
-  constructor(width: number, length: number, gold: boolean) {
+  private back: number
+  constructor(width: number, length: number, back: number, gold: boolean) {
+    this.back = back
     this.width = width
     const g = new THREE.PlaneGeometry(1, 1, W - 1, H - 1)
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage))
-    const m = surfaces().teal.clone()
-    m.map = rag(gold)
-    m.alphaTest = 0.5
-    m.color.set('#ffffff')
+    const m = new THREE.MeshStandardMaterial({ map: rag(gold), alphaTest: 0.5, roughness: 0.95, side: THREE.DoubleSide })
     this.mesh = new THREE.Mesh(g, m)
     this.mesh.castShadow = this.mesh.receiveShadow = true
     this.mesh.frustumCulled = false
@@ -56,7 +54,7 @@ export class Cape {
     const top: THREE.Vector3[] = []
     for (let x = 0; x < W; x++) {
       const u = x / (W - 1) - 0.5
-      top.push(chest.localToWorld(new THREE.Vector3(u * this.width * 1.02, 0.36 - Math.abs(u) * 0.05, -0.135 + u * u * 0.16)))
+      top.push(chest.localToWorld(new THREE.Vector3(u * this.width * 1.02, 0.36 - Math.abs(u) * 0.05, -this.back + u * u * 0.3)))
     }
     if (this.fresh) {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 3; v.copy(top[x]); v.y -= y * 0.06; v.addScaledVector(back, 0.04 + y * 0.012); p.set([v.x, v.y, v.z], i); q.set([v.x, v.y, v.z], i) }

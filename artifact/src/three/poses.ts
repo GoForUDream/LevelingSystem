@@ -16,8 +16,8 @@ export const TWO_HANDED = 9
 export const stand = (form: number): Pose3 => ({
   hips: [0, 0.9, 0], hipTurn: [0, -0.22, 0], chest: [0.02, 0.12, 0], head: [0, 0.12, 0],
   footR: [-0.21, 0, -0.14], footL: [0.17, 0, 0.17], toeR: [0, -0.45, 0], toeL: [0, 0.2, 0],
-  handR: [-0.3, 1.2, 0.24], blade: [-0.1, 0.62, -0.78],
-  handL: form >= TWO_HANDED || form < 2 ? [0.32, 0.95, 0.12] : [0.27, 1.07, 0.32], shield: [0.35, 0.05, 0.93],
+  handR: [-0.4, 1.0, 0.24], blade: [-0.3, 0.92, 0.12],
+  handL: form >= TWO_HANDED || form < 2 ? [0.4, 0.93, 0.12] : [0.42, 1.0, 0.2], shield: [0.72, 0.05, 0.7],
   extra: [0, 0, 0],
 })
 
@@ -84,6 +84,6 @@ export function pose3(move: Move3, t: number, form: number, power = 0.5): Pose3 
   if (move === 'evolve') return pose3('cheer', t - CHANGE_AT3, form)
   return pose({
     hips: [0.008 * Math.sin(t * 0.6), 0.9 + breath * 0.004, 0], chest: [0.02 + breath * 0.016, 0.12, 0], head: [0.03 * breath, 0.12 + 0.35 * Math.sin(t * 0.37) * Math.sin(t * 0.19), 0],
-    handR: [-0.3, 1.2 + breath * 0.008, 0.24], handL: [base.handL[0], base.handL[1] + breath * 0.008, base.handL[2]],
+    handR: [-0.4, 1.0 + breath * 0.008, 0.24], handL: [base.handL[0], base.handL[1] + breath * 0.008, base.handL[2]],
   })
 }

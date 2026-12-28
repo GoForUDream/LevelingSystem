@@ -2,8 +2,8 @@
 import * as THREE from 'three'
 import { RANK_LADDER } from '@/constants/ranks'
 import { Figure } from './figure'
-import { surfaces } from './gear'
 import { pose3, stand } from './poses'
+import { fire } from './surface'
 import { studio } from './textures'
 
 const stills = new Map<string, string>()
@@ -42,7 +42,6 @@ export class Showcase {
     plinth.position.y = -0.06
     plinth.receiveShadow = true
     this.scene.add(key, this.rim, plinth, this.cloth, this.figure.root)
-    surfaces()
   }
 
   show(form: number, hidden: boolean) {
@@ -85,6 +84,7 @@ export class Showcase {
       if (dt < 0.014) return
       this.last = now
       this.time += dt
+      fire.value = this.time
       this.turn += dt * 0.45
       this.figure.apply(pose3('idle', this.time, this.figure.form))
       this.figure.tick(dt, this.time, 0.5)

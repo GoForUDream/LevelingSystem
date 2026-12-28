@@ -18,7 +18,7 @@ function Turntable({ form, here, onStill }: { form: number; here: number; onStil
   useEffect(() => {
     let gone = false, timer = 0
     if (live.stage) live.stage.paused = true
-    void import('@/three/showcase').then(({ Showcase }) => {
+    void Promise.all([import('@/three/showcase'), import('@/three/gear').then((g) => g.openArmoury())]).then(([{ Showcase }]) => {
       if (gone) return
       const show = new Showcase(ref.current!)
       const next = (i: number) => { // one still per tick keeps the page responsive
