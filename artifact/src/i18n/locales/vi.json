@@ -1,0 +1,490 @@
+{
+  "common": {
+    "cancel": "Hủy",
+    "save": "Lưu",
+    "back": "Quay lại",
+    "close": "Đóng",
+    "delete": "Xóa",
+    "edit": "Chỉnh sửa",
+    "retry": "Thử lại",
+    "loading": "Đang tải...",
+    "loadMore": "Tải thêm",
+    "tryAgain": "Vui lòng thử lại.",
+    "optional": "tùy chọn",
+    "eg": "Ví dụ:"
+  },
+  "header": {
+    "today": "Hôm nay",
+    "prevMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "accountStart": "Ngày tạo tài khoản",
+    "goals": "Mục tiêu",
+    "achievements": "Thành tích",
+    "stats": "Thống Kê",
+    "settings": "Cài Đặt",
+    "streak": {
+      "current": "Chuỗi hiện tại: {{count}} ngày",
+      "best": "Chuỗi tốt nhất: {{count}} ngày",
+      "atRisk": "⚠ Hoàn thành nhiệm vụ hôm nay để duy trì chuỗi!",
+      "start": "Hoàn thành một nhiệm vụ để bắt đầu chuỗi của bạn"
+    },
+    "ranks": {
+      "title": "Bậc danh hiệu",
+      "subtitle": "Lên cấp để chiến binh của bạn mạnh hơn và mở ra cổng hạng cao hơn.",
+      "current": "Hiện tại",
+      "achieved": "Đã đạt",
+      "quote": "\"Chỉ mình ta thăng cấp\"",
+      "unlock": "Mở ở cấp {{level}}"
+    }
+  },
+  "calendar": {
+    "newQuest": "+ Nhiệm Vụ Mới",
+    "completed": "{{done}}/{{total}}",
+    "done": "Đã xong"
+  },
+  "tasks": {
+    "newQuest": "Nhiệm vụ mới",
+    "editQuest": "Chỉnh sửa nhiệm vụ",
+    "questName": "Tên nhiệm vụ",
+    "questNamePlaceholder": "Tìm kiếm hoặc nhập tên nhiệm vụ...",
+    "details": "Chi tiết",
+    "detailsPlaceholder": "Thêm mô tả...",
+    "rank": "Hạng",
+    "repeatQuest": "Lặp lại nhiệm vụ này",
+    "linkToGoal": "Liên kết với mục tiêu",
+    "noGoal": "Không có",
+    "rankLabel": "Hạng {{rank}}",
+    "recurrence": {
+      "daily": "Hàng ngày",
+      "weekly": "Hàng tuần",
+      "monthly": "Hàng tháng",
+      "custom": "Tùy chỉnh",
+      "repeatOn": "Lặp vào",
+      "repeatOnDays": "Lặp vào các ngày",
+      "lastDayOfMonth": "Ngày cuối tháng",
+      "every": "Mỗi",
+      "days": "ngày"
+    },
+    "days": {
+      "mon": "T2",
+      "tue": "T3",
+      "wed": "T4",
+      "thu": "T5",
+      "fri": "T6",
+      "sat": "T7",
+      "sun": "CN"
+    },
+    "acceptQuest": "Nhận nhiệm vụ",
+    "saveChanges": "Lưu thay đổi",
+    "completed": "Hoàn thành nhiệm vụ!",
+    "completedDesc": "+{{exp}} EXP nhận được",
+    "completeFailed": "Không thể hoàn thành nhiệm vụ",
+    "questUpdated": "Đã cập nhật nhiệm vụ!",
+    "questAccepted": "Đã nhận nhiệm vụ!",
+    "questAcceptedDesc": "Hoàn thành để nhận {{exp}} EXP",
+    "updateFailed": "Cập nhật nhiệm vụ thất bại",
+    "createFailed": "Tạo nhiệm vụ thất bại",
+    "questSkipped": "Đã bỏ qua nhiệm vụ",
+    "questSkippedDesc": "-{{penalty}} EXP phạt. Lần tiếp theo đã được tạo.",
+    "questCancelled": "Đã hủy nhiệm vụ",
+    "questCancelledDesc": "-{{penalty}} EXP phạt",
+    "cancelFailed": "Hủy nhiệm vụ thất bại",
+    "titleRequired": "Tên nhiệm vụ là bắt buộc",
+    "complete": "Hoàn thành"
+  },
+  "cancelRecurring": {
+    "title": "Hủy nhiệm vụ lặp lại",
+    "description": "Đây là nhiệm vụ lặp lại. Bạn muốn hủy như thế nào?",
+    "skipOnce": "Bỏ qua lần này",
+    "skipDesc": "Hủy nhiệm vụ hôm nay nhưng vẫn tiếp tục chuỗi vào ngày mai",
+    "cancelAll": "Hủy toàn bộ chuỗi",
+    "cancelAllDesc": "Dừng vĩnh viễn nhiệm vụ lặp lại này",
+    "penalty": "-{{penalty}} EXP phạt"
+  },
+  "goals": {
+    "title": "Mục tiêu",
+    "newGoal": "Mục tiêu mới",
+    "loadFailed": "Không thể tải mục tiêu",
+    "completeTasksFirst": "Hoàn thành tất cả nhiệm vụ trước",
+    "tasksIncomplete_one": "{{count}} nhiệm vụ chưa hoàn thành",
+    "tasksIncomplete_other": "{{count}} nhiệm vụ chưa hoàn thành",
+    "badgeUnlocked": "Mở khóa Huy hiệu: {{name}}!",
+    "toggleFailed": "Không thể cập nhật mục tiêu",
+    "deleted": "Đã xóa mục tiêu",
+    "deleteFailed": "Xóa mục tiêu thất bại",
+    "markIncomplete": "Đánh dấu chưa hoàn thành",
+    "markComplete": "Đánh dấu hoàn thành",
+    "progress": "Tiến Độ",
+    "milestones": "Các Mốc",
+    "noTasks": "Chưa có nhiệm vụ nào. Liên kết nhiệm vụ từ trình chỉnh sửa.",
+    "overdue": "Quá hạn",
+    "dueToday": "Hôm nay đến hạn",
+    "daysRemaining": "Còn {{days}} ngày",
+    "form": {
+      "titleRequired": "Tên mục tiêu là bắt buộc",
+      "datesRequired": "Cần chọn ngày bắt đầu và ngày kết thúc",
+      "updated": "Đã cập nhật mục tiêu!",
+      "created": "Đã tạo mục tiêu!",
+      "failed": "Không lưu được mục tiêu",
+      "edit": "Chỉnh sửa mục tiêu",
+      "name": "Tên mục tiêu",
+      "namePlaceholder": "Bạn muốn đạt được điều gì?",
+      "description": "Mô tả",
+      "descriptionPlaceholder": "Mô tả mục tiêu của bạn...",
+      "start": "Ngày bắt đầu",
+      "end": "Ngày kết thúc",
+      "create": "Tạo mục tiêu"
+    },
+    "note": "Liên kết nhiệm vụ với mục tiêu để theo dõi tiến độ.",
+    "empty": "Chưa có mục tiêu nào.",
+    "done": "Đã hoàn thành",
+    "confirmDelete": "Xóa hẳn?"
+  },
+  "achievements": {
+    "title": "Thành tích",
+    "subtitle": "Bộ Sưu Tập Huy Hiệu Hunter",
+    "summary": "Đã mở {{unlocked}} trên 48 huy hiệu.",
+    "unlocked": "Mở khóa huy hiệu",
+    "progressDetail": "{{current}} / {{threshold}} {{label}}",
+    "percentComplete": "{{percent}}% hoàn thành",
+    "unlockedShort": "Đã mở"
+  },
+  "stats": {
+    "title": "Thống kê",
+    "subtitle": "Giao Diện Dữ Liệu Hệ Thống",
+    "last7Days": "7 ngày",
+    "last30Days": "30 ngày",
+    "last90Days": "90 ngày",
+    "allTime": "Tất cả",
+    "hunterSince": "Bắt đầu từ {{date}}, {{days}} ngày trước.",
+    "character": "Chỉ số nhân vật",
+    "characterNote": "Tính theo bậc huy hiệu của từng nhóm, tối đa 100.",
+    "completed": "Nhiệm vụ hoàn thành",
+    "netExp": "EXP nhận ròng",
+    "rate": "Tỷ lệ hoàn thành",
+    "perDay": "Nhiệm vụ mỗi ngày",
+    "outcomes": "Kết quả nhiệm vụ",
+    "expOverTime": "EXP tích lũy trong kỳ",
+    "hours": "Giờ hoạt động",
+    "activity": "Hoạt động trong năm",
+    "monthly": "So với tháng trước",
+    "yearly": "So với năm trước",
+    "before": "trước đó {{value}}",
+    "peak": "Bạn hoàn thành nhiều nhất từ {{from}}:00 đến {{to}}:00.",
+    "noPeak": "Chưa có dữ liệu trong kỳ này.",
+    "tasks": "{{count}} nhiệm vụ"
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "language": "Ngôn ngữ",
+    "languageDesc": "Chọn ngôn ngữ hiển thị ưa thích",
+    "english": "English",
+    "vietnamese": "Tiếng Việt",
+    "saved": "Đã lưu cài đặt",
+    "saveFailed": "Lưu cài đặt thất bại"
+  },
+  "rankTitles": {
+    "Awakened One": "Kẻ Thức Tỉnh",
+    "Beginner Warrior": "Chiến Binh Tập Sự",
+    "Task Slayer": "Tử Thần Nhiệm Vụ",
+    "Dungeon Crawler": "Kẻ Xâm Nhập Hầm Tối",
+    "Goal Hunter": "Thợ Săn Hạng E",
+    "Elite Achiever": "Thợ Săn Tinh Nhuệ",
+    "S-Rank Executor": "Ác Ma Hạng S",
+    "Master of Habits": "Thiên Tài Kỷ Luật",
+    "Sovereign of Will": "Bá Vương Ý Chí",
+    "Ruler of Self": "Chúa Tể Bản Thân",
+    "Monarch's Equal": "Sánh Bước Vương Giả",
+    "Shadow Monarch": "Quân Vương Bóng Tối"
+  },
+  "rankThemes": {
+    "Just discovered their potential": "Sức mạnh tiềm ẩn vừa được đánh thức",
+    "Starting the journey": "Bước chân đầu tiên trên con đường huyền thoại",
+    "Learning to conquer daily challenges": "Rèn giũa bản thân qua từng trận chiến nhỏ",
+    "Consistently tackling goals": "Không lùi bước trước bất kỳ nhiệm vụ nào",
+    "Actively pursuing objectives": "Săn lùng mục tiêu không ngừng nghỉ",
+    "Proven track record": "Thực lực đã được thử thách và chứng minh",
+    "High-level discipline": "Kỷ luật thép — vượt qua giới hạn con người",
+    "Habits are now second nature": "Thói quen đã hòa vào máu thịt",
+    "Unshakeable determination": "Ý chí không gì có thể lay chuyển",
+    "Complete self-mastery": "Tuyệt đối làm chủ bản thân và số phận",
+    "Among the elite few": "Đứng ngang hàng những kẻ mạnh nhất thế giới",
+    "Absolute discipline, unlimited potential": "Kỷ luật tuyệt đối — tiềm năng vô hạn, không ai sánh bằng"
+  },
+  "levelUp": {
+    "title": "Thăng cấp",
+    "newRank": "Danh hiệu mới"
+  },
+  "storage": {
+    "slow": "Vẫn đang kết nối tới dữ liệu đã lưu. Hãy kiểm tra mạng, trang sẽ tự tiếp tục.",
+    "unavailable": "Không mở được dữ liệu đã lưu. Hãy đăng nhập Claude bằng tài khoản sở hữu trang này rồi mở lại."
+  },
+  "backup": {
+    "title": "Sao lưu",
+    "desc": "Lưu toàn bộ nhiệm vụ, mục tiêu và huy hiệu ra tệp, hoặc khôi phục từ tệp.",
+    "save": "Lưu ra tệp",
+    "restore": "Khôi phục từ tệp",
+    "saveFailed": "Không lưu được tệp",
+    "badFile": "Tệp này không phải bản sao lưu của Leveling System",
+    "restored": "Đã khôi phục bản sao lưu",
+    "restoreFailed": "Chưa khôi phục xong. Vui lòng thử lại.",
+    "confirm": "Bản sao lưu ngày {{date}} có {{count}} nhiệm vụ. Nó sẽ thay thế toàn bộ dữ liệu hiện tại.",
+    "replace": "Thay thế"
+  },
+  "nav": {
+    "quests": "Nhiệm vụ",
+    "goals": "Mục tiêu",
+    "achievements": "Thành tích",
+    "stats": "Thống kê",
+    "settings": "Cài đặt"
+  },
+  "boot": {
+    "start": "Khởi động hệ thống...",
+    "sync": "Đồng bộ dữ liệu nhiệm vụ...",
+    "welcome": "Chào mừng trở lại, {{name}}."
+  },
+  "status": {
+    "title": "Trạng thái",
+    "level": "Cấp",
+    "streak": "Chuỗi ngày",
+    "best": "Kỷ lục",
+    "days": "ngày",
+    "today": "Hôm nay",
+    "expToday": "EXP hôm nay",
+    "atRisk": "Hoàn thành một nhiệm vụ hôm nay để giữ chuỗi.",
+    "nextRank": "Còn {{count}} cấp nữa tới danh hiệu",
+    "gate": "Cổng hạng"
+  },
+  "week": {
+    "pick": "Chọn ngày",
+    "prev": "Tuần trước",
+    "next": "Tuần sau"
+  },
+  "quests": {
+    "today": "Nhiệm vụ hôm nay",
+    "add": "Thêm nhiệm vụ",
+    "cancelled": "Đã hủy",
+    "emptyToday": "Chưa có nhiệm vụ nào. Thêm nhiệm vụ đầu tiên để bắt đầu kiếm EXP.",
+    "emptyFuture": "Ngày này còn trống. Bạn có thể lên kế hoạch trước.",
+    "emptyPast": "Không có nhiệm vụ nào trong ngày này.",
+    "allDone": "Đã xử lý hết nhiệm vụ trong ngày.",
+    "more": "Xem thêm {{count}}",
+    "less": "Thu gọn",
+    "addShort": "Thêm"
+  },
+  "penalty": {
+    "title": "Cảnh báo",
+    "text": "{{count}} nhiệm vụ đã quá hạn"
+  },
+  "outcome": {
+    "completed": "Hoàn thành",
+    "overdue": "Quá hạn",
+    "cancelled": "Đã hủy",
+    "failed": "Thất bại"
+  },
+  "radar": {
+    "discipline": "Kỷ luật",
+    "strength": "Sức mạnh",
+    "speed": "Tốc độ",
+    "precision": "Chính xác",
+    "will": "Ý chí",
+    "recovery": "Hồi phục"
+  },
+  "badgeName": {
+    "Streak": "Chuỗi ngày",
+    "Tasks": "Nhiệm vụ",
+    "Goals": "Mục tiêu",
+    "Early Bird": "Dậy sớm",
+    "Night Owl": "Cú đêm",
+    "Comeback": "Trở lại",
+    "Perfect Day": "Ngày hoàn hảo",
+    "Speed": "Tốc độ"
+  },
+  "badgeRule": {
+    "Streak": "Chuỗi {{count}} ngày liên tiếp",
+    "Tasks": "Hoàn thành {{count}} nhiệm vụ",
+    "Goals": "Hoàn thành {{count}} mục tiêu",
+    "Early Bird": "{{count}} nhiệm vụ trước 7 giờ sáng",
+    "Night Owl": "{{count}} nhiệm vụ sau 22 giờ",
+    "Comeback": "Trở lại sau {{count}} ngày nghỉ",
+    "Perfect Day": "{{count}} ngày hoàn thành trọn vẹn",
+    "Speed": "{{count}} nhiệm vụ xong trong 30 phút"
+  },
+  "rankInfo": {
+    "D": [
+      "Việc nhỏ, làm nhanh",
+      "Dưới 5 phút và gần như không tốn sức.",
+      "uống nước, dọn giường, trả lời một tin nhắn"
+    ],
+    "C": [
+      "Thói quen hằng ngày",
+      "Việc quen thuộc, dễ nhưng vẫn cần chủ động.",
+      "kiểm tra email, đi bộ 10 phút, dọn bàn"
+    ],
+    "B": [
+      "Nhiệm vụ tiêu chuẩn",
+      "Cần tập trung, thời gian hoặc công sức để tiến gần mục tiêu.",
+      "một đầu việc ở công ty, tập 30 phút, học một giờ"
+    ],
+    "A": [
+      "Quan trọng và khó",
+      "Đòi hỏi nhiều công sức, kỹ năng hoặc can đảm.",
+      "dự án lớn, cuộc nói chuyện khó, nộp hồ sơ xin việc"
+    ],
+    "S": [
+      "Cột mốc lớn",
+      "Thành tựu có ảnh hưởng lâu dài, trận đánh trùm của bạn.",
+      "thi đỗ kỳ thi quan trọng, ra mắt dự án, lấy chứng chỉ"
+    ]
+  },
+  "goalInfo": {
+    "D": [
+      "Mục tiêu ngắn, đích rõ ràng",
+      "Xong trong vài ngày đến hai tuần, ít rủi ro.",
+      "sắp xếp góc làm việc, đọc xong một cuốn sách",
+      "Đến 2 tuần"
+    ],
+    "C": [
+      "Mục tiêu cần kế hoạch",
+      "Vài tuần đến một tháng, gồm nhiều bước.",
+      "học xong một khóa online, tập đều 30 ngày",
+      "2 tuần đến 1 tháng"
+    ],
+    "B": [
+      "Thử thách sự bền bỉ",
+      "Một đến ba tháng, cần theo dõi và điều chỉnh.",
+      "luyện chạy bán marathon, ra mắt MVP, thi chứng chỉ",
+      "1 đến 3 tháng"
+    ],
+    "A": [
+      "Mục tiêu lớn, thay đổi cuộc sống",
+      "Ba đến sáu tháng nỗ lực liên tục với nhiều cột mốc.",
+      "thăng chức, viết bản thảo sách",
+      "3 đến 6 tháng"
+    ],
+    "S": [
+      "Mục tiêu định hình con người bạn",
+      "Sáu tháng đến hơn một năm, với hàng chục nhiệm vụ.",
+      "khởi nghiệp, lấy bằng đại học",
+      "6 tháng trở lên"
+    ]
+  },
+  "presets": {
+    "none": "Không có gợi ý phù hợp. Cứ nhập tên của bạn.",
+    "home": "Nhà cửa",
+    "health": "Sức khỏe",
+    "work": "Công việc và học tập",
+    "finance": "Tài chính",
+    "personal": "Cá nhân",
+    "home-0": [
+      "Dọn nhà",
+      "Lau bề mặt, quét và sắp xếp lại các phòng"
+    ],
+    "home-1": [
+      "Đổ rác",
+      "Gom rác và mang ra điểm bỏ rác"
+    ],
+    "home-2": [
+      "Giặt đồ",
+      "Giặt, phơi và gấp một mẻ quần áo"
+    ],
+    "home-3": [
+      "Rửa bát",
+      "Rửa sạch bát đĩa và nồi chảo"
+    ],
+    "home-4": [
+      "Hút bụi",
+      "Hút bụi các phòng và góc nhà"
+    ],
+    "home-5": [
+      "Đi chợ",
+      "Mua đồ thiết yếu và thực phẩm trong tuần"
+    ],
+    "health-0": [
+      "Tập buổi sáng",
+      "Một buổi tập đầy đủ để bắt đầu ngày mới"
+    ],
+    "health-1": [
+      "Chạy bộ",
+      "Chạy 20 đến 40 phút với nhịp vừa sức"
+    ],
+    "health-2": [
+      "Thiền",
+      "10 đến 15 phút thở và tĩnh tâm"
+    ],
+    "health-3": [
+      "Uống 2 lít nước",
+      "Uống đủ nước trong cả ngày"
+    ],
+    "health-4": [
+      "Ngủ trước 23 giờ",
+      "Giữ giờ ngủ để hồi phục tốt"
+    ],
+    "health-5": [
+      "Giãn cơ",
+      "Giãn cơ toàn thân 10 phút"
+    ],
+    "work-0": [
+      "Làm việc tập trung",
+      "90 phút liền mạch, không xao nhãng"
+    ],
+    "work-1": [
+      "Xử lý email",
+      "Dọn hộp thư và trả lời tin đang chờ"
+    ],
+    "work-2": [
+      "Buổi học",
+      "Một giờ đọc, luyện tập hoặc học tập trung"
+    ],
+    "work-3": [
+      "Lên kế hoạch ngày mai",
+      "Chọn ưu tiên và việc cần làm cho hôm sau"
+    ],
+    "work-4": [
+      "Đọc 30 phút",
+      "Sách, bài nghiên cứu hoặc tài liệu học"
+    ],
+    "finance-0": [
+      "Xem lại ngân sách",
+      "So chi tiêu với kế hoạch và điều chỉnh"
+    ],
+    "finance-1": [
+      "Thanh toán hóa đơn",
+      "Trả các khoản đến hạn và phí định kỳ"
+    ],
+    "finance-2": [
+      "Ghi chi tiêu",
+      "Ghi lại các khoản đã chi hôm nay"
+    ],
+    "personal-0": [
+      "Viết nhật ký",
+      "Ghi suy nghĩ hoặc tóm tắt một ngày"
+    ],
+    "personal-1": [
+      "Gọi cho gia đình",
+      "Hỏi thăm và trò chuyện với người thân"
+    ],
+    "personal-2": [
+      "Một giờ rời màn hình",
+      "Đọc sách, đi dạo hoặc chỉ nghỉ ngơi"
+    ]
+  },
+  "hero": {
+    "label": "Chiến binh của bạn, chạm để tương tác",
+    "open": "Còn {{count}} nhiệm vụ. Đi thôi, {{name}}!",
+    "exp": "Còn {{count}} EXP nữa là lên cấp.",
+    "done": "Xong hết rồi. Nghỉ một chút nhé, {{name}}.",
+    "none": "Hôm nay chưa có nhiệm vụ nào, {{name}}."
+  },
+  "name": {
+    "title": "Tên của bạn",
+    "saved": "Đã đổi tên"
+  },
+  "graphics": {
+    "title": "Đồ họa",
+    "desc": "Chọn 2D nhẹ nếu máy nóng hoặc giật. Lựa chọn này chỉ áp dụng cho thiết bị đang dùng.",
+    "unavailable": "Thiết bị này không chạy được 3D hoặc đang bật giảm chuyển động, nên app dùng bản 2D.",
+    "3d": "3D đầy đủ",
+    "2d": "2D nhẹ"
+  }
+}
