@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { spirit } from './surface'
 
 type Kind = 'spark' | 'dust'
 const MAX = 420
@@ -24,7 +25,7 @@ export class Debris {
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: 'attribute vec4 look;varying vec4 l;uniform float px;void main(){l=look;vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=look.x*px/-v.z;gl_Position=projectionMatrix*v;}',
       fragmentShader: `varying vec4 l;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
- if(l.w>.5){float a=l.y*pow(1.-d,1.4);gl_FragColor=vec4(vec3(.42,.4,.37)*a,a);}
+ if(l.w>.5){float a=l.y*pow(1.-d,1.4);gl_FragColor=vec4(vec3(.1,.1,.115)*a,a);}
  else{vec3 c=mix(vec3(1.,.38,.08),vec3(1.,.93,.75),l.z)*(1.6+l.z*2.);gl_FragColor=vec4(c*l.y*pow(1.-d,1.6),0.);}}`,
       uniforms: { px: { value: 900 } },
     }))
@@ -100,7 +101,8 @@ export class Trail {
   readonly mesh: THREE.Mesh
   private edges: [THREE.Vector3, THREE.Vector3][] = []
   private at = new Float32Array(CUTS * 6)
-  constructor() {
+  /** `pale` for the white blade; the black one leaves embers. */
+  constructor(pale: boolean) {
     const g = new THREE.BufferGeometry(), index: number[] = [], fade = new Float32Array(CUTS * 4)
     for (let i = 0; i < CUTS - 1; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
     for (let i = 0; i < CUTS; i++) fade.set([1 - i / (CUTS - 1), 0, 1 - i / (CUTS - 1), 1], i * 4)
@@ -109,8 +111,9 @@ export class Trail {
     g.setAttribute('fade', new THREE.BufferAttribute(fade, 2))
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { uColor: pale ? { value: new THREE.Color(0.95, 0.93, 0.86) } : spirit },
       vertexShader: 'attribute vec2 fade;varying vec2 f;void main(){f=fade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec2 f;void main(){gl_FragColor=vec4(vec3(.75,.87,1.)*pow(clamp(f.x,0.,1.),1.8)*pow(clamp(f.y,0.,1.),1.7)*(.75+.6*smoothstep(.88,1.,f.y)),1.);}',
+      fragmentShader: 'varying vec2 f;uniform vec3 uColor;void main(){gl_FragColor=vec4(uColor*pow(clamp(f.x,0.,1.),1.8)*pow(clamp(f.y,0.,1.),1.7)*(.75+.6*smoothstep(.88,1.,f.y)),1.);}',
     }))
     this.mesh.frustumCulled = false
   }

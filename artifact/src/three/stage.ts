@@ -3,12 +3,14 @@ import * as THREE from 'three'
 import { LEVEL_UP_MS, type HeroCue, type LevelUp } from '@/lib/fx'
 import { rift } from '@/scene/energy'
 import { Cape } from './cape'
+import { Dark } from './dark'
 import { Debris, Trail } from './debris'
 import { Figure } from './figure'
+import { Legion } from './legion'
 import type { Quality } from './mode'
 import { beat, Governor, refreshRate, SCALES } from './pace'
 import { lightBuffer, Picture } from './picture'
-import { CHANGE_AT3, LENGTH3, pose3, stand, type Move3, type P3, type Pose3 } from './poses'
+import { CHANGE_AT3, CUTS3, dash, LENGTH3, PLUNGE3, pose3, stand, type Move3, type P3, type Pose3 } from './poses'
 import { fire } from './surface'
 import { studio } from './textures'
 import { createWorld } from './world'
@@ -35,9 +37,12 @@ export class Stage {
   private world: ReturnType<typeof createWorld>
   private figure: Figure
   private debris = new Debris()
-  private trail = new Trail()
-  private key = new THREE.SpotLight('#dfe6f2', 36, 14, 0.42, 0.7, 1.6)
+  private dark = new Dark()
+  private legion = new Legion(innerWidth < 900)
+  private trails = { R: new Trail(false), L: new Trail(true) }
+  private key = new THREE.SpotLight('#dfe6f2', 74, 14, 0.42, 0.7, 1.6)
   private rim = new THREE.SpotLight('#5cc8ff', 85, 20, 0.5, 0.8, 1.6)
+  private edge = new THREE.SpotLight('#5cc8ff', 60, 9, 0.4, 0.8, 1.6)
   private fill = new THREE.HemisphereLight('#5d6675', '#050608', 0.4)
   /** Finishing passes; phones draw straight to the screen, which suits their chips better. */
   private picture: Picture | null = null
@@ -69,7 +74,7 @@ export class Stage {
   private power = 0.5
   private grand = false
   private changed = true
-  private pose: Pose3 = stand(0)
+  private pose: Pose3 = stand()
   private x = 0
   private face = 0
   private goal: number | null = null
@@ -120,7 +125,14 @@ export class Stage {
     const cloth = new THREE.Group()
     this.figure = new Figure(cloth)
     this.figure.setForm(state.form)
-    this.pose = pose3(state.resting ? 'rest' : 'idle', 0, state.form)
+    this.legion.setForm(state.form)
+    this.legion.onStrike = (at) => {
+      this.debris.throw('dust', 26, at, 1.6, 0.8)
+      this.debris.slam(at, 0.4 + this.power * 0.6)
+      this.shake = 0.5 + this.power * 0.6
+      this.slow = 0.07
+    }
+    this.pose = pose3(state.resting ? 'rest' : 'idle', 0)
     if (state.resting) this.move = 'rest'
     this.key.position.set(-2.6, 3.4, 4.2)
     this.key.castShadow = true
@@ -128,10 +140,11 @@ export class Stage {
     this.key.shadow.bias = -0.0004
     this.key.shadow.normalBias = 0.012
     this.key.shadow.camera.near = 1.5
-    if (small) this.key.intensity = 58 // he is tiny there: keep him readable
+    if (small) this.key.intensity = 92 // he is tiny there: keep him readable
     this.rim.position.set(1.4, 4.6, -4)
-    for (const l of [this.key, this.rim]) { l.target.position.set(0, 0.8, 0); this.scene.add(l, l.target) }
-    this.scene.add(this.world.group, cloth, this.figure.root, this.debris.group, this.trail.mesh, this.fill)
+    this.edge.position.set(-2.4, 2.8, -1.2) // draws his outline against his own army
+    for (const l of [this.key, this.rim, this.edge]) { l.target.position.set(0, 0.8, 0); this.scene.add(l, l.target) }
+    this.scene.add(this.world.group, cloth, this.figure.root, this.debris.group, this.dark.group, this.legion.group, this.trails.R.mesh, this.trails.L.mesh, this.fill)
     this.scene.background = this.backdrop.texture
     if (!small) { this.picture = new Picture(); this.picture.glow = QUALITY[quality].glow }
     this.ratio = this.sharpest(1) // start plain, sharpen once there is proven room
@@ -196,21 +209,23 @@ export class Stage {
   turn(by: number) { this.spinTo += by }
   /** Prepares every effect while the start-up window is still up, so that none of them stutters on first use. */
   async start() {
-    const cape = new Cape(0.4, 0.8, 0.33, false), { renderer, scene, camera, trail } = this
+    const cape = new Cape(0.4, 0.8, 0.15), { renderer, scene, camera, trails, dark } = this, recruits = new Legion()
     cape.mesh.scale.setScalar(0.001)
     scene.add(cape.mesh)
+    if (!this.legion.units.length) { recruits.setForm(2); recruits.group.scale.setScalar(0.001); scene.add(recruits.group) } // their materials too
+    dark.warm(true)
     this.shoot(0.0001)
-    trail.mesh.visible = true
+    trails.R.mesh.visible = trails.L.mesh.visible = true
     try {
       renderer.setRenderTarget(this.backdrop)
       await renderer.compileAsync(this.world.far, camera)
       renderer.setRenderTarget(this.picture?.scene ?? null)
       await renderer.compileAsync(scene, camera)
     } catch (error) { console.warn('3D warm-up skipped', error) }
-    if (!this.alive) { cape.dispose(); return }
+    const done = () => { cape.dispose(); recruits.group.removeFromParent(); recruits.dispose(); dark.warm(false); trails.R.mesh.visible = trails.L.mesh.visible = false }
+    if (!this.alive) { done(); return }
     this.draw()
-    cape.dispose()
-    trail.mesh.visible = false
+    done()
     this.wake()
   }
   poke(move: Move3, power = 0.5) { if (this.move !== 'evolve') this.begin(move, power) }
@@ -243,9 +258,13 @@ export class Stage {
   /** New armour, and the gate that goes with it. */
   private become() {
     this.world.setGate(this.state.gate, this.state.color, this.state.deep)
+    this.legion.setForm(this.want, this.move === 'evolve') // a new title brings a new soldier
     return this.figure.setForm(this.want)
   }
-  private begin(move: Move3, power = 0.5) { this.move = move; this.since = 0; this.power = power }
+  private begin(move: Move3, power = 0.5) {
+    this.move = move; this.since = 0; this.power = power
+    if (move === 'cheer') this.legion.salute()
+  }
 
   private act(dt: number) {
     this.since += dt
@@ -276,20 +295,33 @@ export class Stage {
     if (this.move === 'evolve' || this.move === 'cheer') look = -0.12
     this.face += (look - this.face) * (1 - Math.exp(-dt * 5))
 
-    const target = pose3(this.move, this.move === 'idle' || this.move === 'rest' ? this.time : this.since, figure.form, this.power)
-    const ease = 1 - Math.exp(-dt * (this.move === 'attack' ? 30 : this.move === 'walk' ? 13 : this.move === 'cheer' ? 9 : 6))
+    const target = pose3(this.move, this.move === 'idle' || this.move === 'rest' ? this.time : this.since, this.power)
+    const ease = 1 - Math.exp(-dt * (this.move === 'attack' ? 34 : this.move === 'call' ? 16 : this.move === 'walk' ? 13 : this.move === 'cheer' ? 9 : 6))
     for (const k of Object.keys(target) as (keyof Pose3)[]) this.pose[k] = this.pose[k].map((v, i) => v + (target[k][i] - v) * ease) as P3
     figure.apply(this.pose)
-    figure.root.position.set(this.x, 0, 0)
-    figure.root.rotation.y = this.face + this.spin
+    const turned = this.face + this.spin, ahead = this.move === 'attack' ? dash(this.since, this.power) : 0
+    figure.root.position.set(this.x + Math.sin(turned) * ahead, 0, Math.cos(turned) * ahead)
+    figure.root.rotation.y = turned
 
-    if (this.move === 'attack' && at(0.72)) {
-      const tip = figure.edge()[1].setY(0.03)
-      this.debris.throw('spark', Math.round(16 + this.power * 50), tip, 2.2 + this.power * 2.4)
-      this.debris.throw('dust', Math.round(8 + this.power * 18), tip, 0.9 + this.power, 0.3)
-      this.debris.slam(tip, this.power)
-      this.shake = 0.3 + this.power * 0.9
-      this.slow = 0.07 // the blow lands: time catches for an instant
+    if (this.move === 'attack') {
+      if (at(0.3)) this.debris.throw('dust', Math.round(8 + this.power * 14), figure.root.position.clone().setY(0.05), 0.8 + this.power, 0.4)
+      CUTS3.forEach((moment, i) => {
+        if (!at(moment - 0.03)) return
+        const front = new THREE.Vector3(0, 1.05, 0.55).applyAxisAngle(new THREE.Vector3(0, 1, 0), turned).add(figure.root.position)
+        this.dark.cut(!i, front, turned, this.power)
+        this.debris.throw('spark', Math.round(6 + this.power * 20), front, 1.8 + this.power * 2)
+        this.shake = Math.max(this.shake, 0.25 + this.power * 0.5)
+        this.slow = 0.05 // the blow lands: time catches for an instant
+      })
+    }
+    if (this.move === 'call' && at(PLUNGE3)) {
+      const feet = new THREE.Vector3(this.x, 0.04, 0.4)
+      this.dark.spread(this.x, this.power)
+      this.legion.call(this.x, this.wide)
+      this.debris.throw('dust', 24, feet, 1.5, 0.5)
+      this.debris.slam(feet, 0.3)
+      this.shake = 0.5 + this.power * 0.5
+      rift.energy += 0.8
     }
     if (this.move === 'evolve') {
       const feet = new THREE.Vector3(this.x, 0.05, 0)
@@ -320,7 +352,10 @@ export class Stage {
     }
     if (this.flying.length && this.flying.every((f) => f.done)) this.flying = []
     figure.tick(dt, this.time, 0.7 + rift.energy * 1.4)
-    this.trail.update(this.move === 'attack' && this.since > 0.46 && this.since < 0.84 ? figure.edge() : null)
+    this.trails.R.update(this.move === 'attack' && this.since > 0.42 && this.since < 0.68 ? figure.edge('R') : null)
+    this.trails.L.update(this.move === 'attack' && this.since > 0.68 && this.since < 0.98 ? figure.edge('L') : null)
+    this.dark.update(dt)
+    this.legion.update(dt, this.time)
     this.debris.update(dt)
   }
 
@@ -360,6 +395,7 @@ export class Stage {
     this.open += (wantOpen - this.open) * (1 - Math.exp(-dt * (choke < 1 ? 9 : this.move === 'evolve' ? 6 : 1.6)))
     this.world.update(dt, this.time, Math.min(0.8, rift.energy * 0.6), new THREE.Vector3(this.wide ? 0.1 : 0.15, 0, -4.1), this.wide ? 0.83 : 0.6, this.open, this.camera)
     this.rim.color.copy(this.world.u.uColor.value)
+    this.edge.color.copy(this.world.u.uColor.value)
     this.rim.intensity = 85 * (0.25 + this.open * 0.75) * (1 + Math.min(1, rift.energy) * 0.35)
     this.fill.color.set('#5d6675').lerp(this.world.u.uColor.value, 0.25)
     if (this.picture) this.picture.strength = 0.145 + Math.min(1, rift.energy) * 0.07
@@ -375,7 +411,7 @@ export class Stage {
       renderer.setRenderTarget(this.backdrop)
       renderer.render(this.world.far, camera)
     }
-    renderer.shadowMap.needsUpdate = this.move === 'attack' || this.move === 'evolve' || this.frames++ % 2 === 0
+    renderer.shadowMap.needsUpdate = this.move === 'attack' || this.move === 'call' || this.move === 'evolve' || this.frames++ % 2 === 0
     renderer.setRenderTarget(picture?.scene ?? null)
     renderer.render(this.scene, camera)
     picture?.present(renderer)
@@ -460,6 +496,7 @@ export class Stage {
     this.picture?.dispose()
     this.backdrop.dispose()
     this.figure.dispose()
+    this.legion.dispose()
     this.renderer.dispose()
   }
   /** For tests: draw one frame now. */

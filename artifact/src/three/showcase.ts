@@ -48,7 +48,7 @@ export class Showcase {
     this.hidden = hidden
     this.rim.color.set(RANK_LADDER[form].color)
     this.figure.setForm(form)
-    this.figure.apply(stand(form))
+    this.figure.apply(stand())
   }
   spin(by: number) { this.turn += by }
 
@@ -86,7 +86,7 @@ export class Showcase {
       this.time += dt
       fire.value = this.time
       this.turn += dt * 0.45
-      this.figure.apply(pose3('idle', this.time, this.figure.form))
+      this.figure.apply(pose3('idle', this.time))
       this.figure.tick(dt, this.time, 0.5)
       const w = this.canvas.clientWidth, h = this.canvas.clientHeight
       if (w && h) this.draw(w, h, Math.min(devicePixelRatio || 1, 2), this.turn)

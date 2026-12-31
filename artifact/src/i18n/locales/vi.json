@@ -30,7 +30,7 @@
     },
     "ranks": {
       "title": "Bậc danh hiệu",
-      "subtitle": "Lên cấp để chiến binh của bạn mạnh hơn và mở ra cổng hạng cao hơn.",
+      "subtitle": "Lên cấp để Kẻ Mang Tro mạnh hơn, mở cổng hạng cao hơn và gọi thêm Giáp Rỗng vào đội quân bóng tối.",
       "current": "Hiện tại",
       "achieved": "Đã đạt",
       "quote": "\"Chỉ mình ta thăng cấp\"",
@@ -470,7 +470,7 @@
     ]
   },
   "hero": {
-    "label": "Chiến binh của bạn, chạm để tương tác",
+    "label": "Kẻ Mang Tro, chạm để tương tác",
     "open": "Còn {{count}} nhiệm vụ. Đi thôi, {{name}}!",
     "exp": "Còn {{count}} EXP nữa là lên cấp.",
     "done": "Xong hết rồi. Nghỉ một chút nhé, {{name}}.",

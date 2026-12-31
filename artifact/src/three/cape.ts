@@ -1,17 +1,17 @@
 import * as THREE from 'three'
+import { surface } from './surface'
 
-/** Black cloth, torn to strips at the bottom, with a worn gold line on the last forms. */
-function rag(gold: boolean) {
+/** Black cloth, torn to strips at the bottom. */
+function rag() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 256
   const c = canvas.getContext('2d')!
   const shade = c.createLinearGradient(0, 0, 0, 256)
-  shade.addColorStop(0, '#2a1512'); shade.addColorStop(1, '#0c0807')
+  shade.addColorStop(0, '#17181e'); shade.addColorStop(1, '#08080b')
   c.fillStyle = shade
   c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 0); c.lineTo(256, 200)
   for (let i = 0; i <= 22; i++) c.lineTo(256 - (i / 22) * 256, i % 2 ? 236 + Math.sin(i * 5.1) * 18 : 176 + Math.sin(i * 3.7) * 34)
   c.fill()
-  if (gold) { c.globalCompositeOperation = 'source-atop'; c.strokeStyle = '#7d5c2b'; c.lineWidth = 7; c.strokeRect(9, -40, 238, 330) }
   const t = new THREE.CanvasTexture(canvas)
   t.colorSpace = THREE.SRGBColorSpace
   return t
@@ -29,14 +29,14 @@ export class Cape {
 
   private width: number
   private back: number
-  constructor(width: number, length: number, back: number, gold: boolean) {
+  constructor(width: number, length: number, back: number, dark = false) {
     this.back = back
     this.width = width
     const g = new THREE.PlaneGeometry(1, 1, W - 1, H - 1)
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage))
-    const m = new THREE.MeshStandardMaterial({ map: rag(gold), alphaTest: 0.5, roughness: 0.95, side: THREE.DoubleSide })
-    this.mesh = new THREE.Mesh(g, m)
-    this.mesh.castShadow = this.mesh.receiveShadow = true
+    g.setAttribute('aux', new THREE.BufferAttribute(new Float32Array(W * H * 4).fill(1), 4))
+    this.mesh = new THREE.Mesh(g, dark ? surface('shade') : new THREE.MeshStandardMaterial({ map: rag(), alphaTest: 0.5, roughness: 0.95, side: THREE.DoubleSide }))
+    this.mesh.castShadow = this.mesh.receiveShadow = !dark
     this.mesh.frustumCulled = false
     const at = (x: number, y: number) => y * W + x, dy = length / (H - 1)
     const span = (y: number) => (width * (1 + (y / (H - 1)) * 0.75)) / (W - 1)
@@ -92,5 +92,5 @@ export class Cape {
     this.mesh.geometry.attributes.position.needsUpdate = true
     this.mesh.geometry.computeVertexNormals()
   }
-  dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.removeFromParent() }
+  dispose() { this.mesh.geometry.dispose(); if (this.mesh.material instanceof THREE.MeshStandardMaterial) this.mesh.material.dispose(); this.mesh.removeFromParent() }
 }
