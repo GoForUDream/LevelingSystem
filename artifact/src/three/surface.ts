@@ -1,6 +1,7 @@
 // What the armour is made of. Colour, wear, rust and soot are worked out per pixel from the sculpt's own
 // occlusion and edges plus a grime pattern, so no two plates look alike and nothing looks moulded.
 import * as THREE from 'three'
+import { EMBER } from '@/constants/legion'
 
 /** A tiling pattern: r = blotches, g = scratches and chips, b = fine height. */
 function grime() {
@@ -88,36 +89,41 @@ vec3 tri(vec3 p,vec3 w){return texture2D(uGrime,p.zy).rgb*w.x+texture2D(uGrime,p
   return m
 }
 
-/** Embers behind bars and glass. Shared clock, so all fires breathe together. */
+/** Shared clock, so that everything that glows breathes together. */
 export const fire = { value: 0 }
-function ember() {
+
+const LOOKS: Record<string, Look> = {
+  // The hero
+  'h-armour': { coat: '#191a1f', bare: '#8b929c', wear: 0.72, rust: 0, relief: 0.22, metal: [0.75, 1], rough: [0.5, 0.3] },
+  'h-suit': { coat: '#131317', bare: '#26262c', wear: 0.3, rust: 0, relief: 0.7, metal: [0, 0], rough: [0.78, 0.7] },
+  'h-cloth': { coat: '#1d1e25', bare: '#3a3c46', wear: 0.35, rust: 0, relief: 0.45, metal: [0, 0], rough: [0.95, 0.9] },
+  'h-rags': { coat: '#4b4a4c', bare: '#77757a', wear: 0.4, rust: 0.12, relief: 0.5, metal: [0, 0], rough: [0.97, 0.92] },
+  'h-hide': { coat: '#1f1a18', bare: '#54463c', wear: 0.55, rust: 0, relief: 0.9, metal: [0, 0], rough: [0.62, 0.5] },
+  'h-bone': { coat: '#b9b2a4', bare: '#e6e1d6', wear: 0.5, rust: 0.05, relief: 0.6, metal: [0, 0], rough: [0.55, 0.42] },
+  'h-steel': { coat: '#7c828b', bare: '#d5dae0', wear: 0.9, rust: 0.08, relief: 0.2, metal: [1, 1], rough: [0.34, 0.2] },
+  skin: { coat: '#c69a7d', bare: '#c69a7d', wear: 0, rust: 0, relief: 0.18, metal: [0, 0], rough: [0.6, 0.6] },
+  hair: { coat: '#121115', bare: '#25232a', wear: 0.3, rust: 0, relief: 0.2, metal: [0, 0], rough: [0.66, 0.58] },
+  'hair-ash': { coat: '#8f9099', bare: '#d9dbe2', wear: 0.5, rust: 0, relief: 0.3, metal: [0, 0], rough: [0.68, 0.6] },
+}
+/** The light in everything the hero commands. */
+export const spirit = { value: new THREE.Color(EMBER) }
+const NOISE3 = 'float h(vec3 q){return fract(sin(dot(q,vec3(12.99,78.23,37.72)))*43758.5);}float n(vec3 q){vec3 i=floor(q),k=fract(q);k=k*k*(3.-2.*k);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),k.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),k.x),k.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),k.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),k.x),k.y),k.z);}'
+/** A body made of darkness: only its outline catches the light, and it frays into smoke towards the ground. */
+function shade(lit: boolean) {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: fire },
-    vertexShader: 'varying vec3 p;varying float f;void main(){p=position*1.6;vec4 v=modelViewMatrix*vec4(position,1.);f=abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz)));gl_Position=projectionMatrix*v;}',
-    fragmentShader: `varying vec3 p;varying float f;uniform float uTime;
-float h(vec3 q){return fract(sin(dot(q,vec3(12.99,78.23,37.72)))*43758.5);}float n(vec3 q){vec3 i=floor(q),k=fract(q);k=k*k*(3.-2.*k);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),k.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),k.x),k.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),k.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),k.x),k.y),k.z);}
-void main(){float a=n(p*55.-vec3(0.,uTime*1.6,0.))*.6+n(p*130.-vec3(0.,uTime*2.7,0.))*.4;float b=.82+.18*sin(uTime*2.3)*sin(uTime*1.1+2.);
- gl_FragColor=vec4(mix(vec3(.55,.035,.004),vec3(2.6,.62,.09),smoothstep(.25,.75,a))*b*(.55+.6*f),1.);
+    uniforms: { uTime: fire, uColor: spirit }, side: THREE.DoubleSide,
+    vertexShader: 'attribute vec4 aux;varying vec3 w,nn,e;varying float ao;\n#include <skinning_pars_vertex>\nvoid main(){vec3 transformed=position,objectNormal=normal;\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\nvec4 p=modelMatrix*vec4(transformed,1.);w=p.xyz;nn=normalize(mat3(modelMatrix)*objectNormal);e=cameraPosition-p.xyz;ao=aux.x;gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader: `varying vec3 w,nn,e;varying float ao;uniform float uTime;uniform vec3 uColor;${NOISE3}
+void main(){float f=n(w*vec3(7.,4.,7.)-vec3(0.,uTime*.9,0.));if(w.y<.8)f=f*.6+n(w*17.-vec3(0.,uTime*1.7,0.))*.4;float gone=f-smoothstep(-.1,.75,w.y)*1.1;if(gone>.12)discard;
+ ${lit ? 'gl_FragColor=vec4(mix(uColor,vec3(1.),.16)*2.6,1.);' : `float r=pow(clamp(1.-abs(dot(normalize(nn),normalize(e))),0.,1.),4.2);float burn=smoothstep(-.12,.12,gone);
+ vec3 c=vec3(.0035,.004,.006)+uColor*(r*(.45+.9*f)*(.3+.7*ao)+burn*.75);gl_FragColor=vec4(c,1.);`}
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`,
   })
 }
-
-const LOOKS: Record<string, Look> = {
-  // Three qualities of plate: scrap, field iron, blackened war plate.
-  scrap: { coat: '#4a443d', bare: '#8d877d', wear: 0.8, rust: 1, relief: 1.1, metal: [0.6, 1], rough: [0.8, 0.5] },
-  iron: { coat: '#3d4147', bare: '#9aa0a6', wear: 0.85, rust: 0.62, relief: 0.8, metal: [0.72, 1], rough: [0.68, 0.4] },
-  black: { coat: '#2b2d33', bare: '#a9aeb4', wear: 0.92, rust: 0.34, relief: 0.6, metal: [0.8, 1], rough: [0.58, 0.34] },
-  suit: { coat: '#141416', bare: '#2b2b2e', wear: 0.35, rust: 0, relief: 1.2, metal: [0.1, 0.2], rough: [0.68, 0.5] },
-  trim: { coat: '#6b4c22', bare: '#c79a55', wear: 0.8, rust: 0.4, relief: 0.8, metal: [0.95, 1], rough: [0.5, 0.26] },
-  steel: { coat: '#565a5f', bare: '#c3c8cd', wear: 1, rust: 0.45, relief: 0.4, metal: [0.95, 1], rough: [0.42, 0.22] },
-  cloth: { coat: '#3a1613', bare: '#5b3a30', wear: 0.5, rust: 0.25, relief: 1.3, metal: [0, 0], rough: [0.95, 0.9] },
-  hide: { coat: '#2f2118', bare: '#7a5a3e', wear: 0.7, rust: 0, relief: 1.8, metal: [0, 0], rough: [0.7, 0.55] },
-  bone: { coat: '#9c8a68', bare: '#cbbd9b', wear: 0.5, rust: 0.15, relief: 1.2, metal: [0, 0], rough: [0.65, 0.5] },
-}
 const made = new Map<string, THREE.Material>()
 export function surface(name: string): THREE.Material {
-  if (!made.has(name)) made.set(name, name === 'glow' ? ember() : forged(LOOKS[name]))
+  if (!made.has(name)) made.set(name, name === 'spirit' ? new THREE.ShaderMaterial({ uniforms: { uTime: fire, uColor: spirit }, vertexShader: 'varying float y;void main(){y=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float y;uniform float uTime;uniform vec3 uColor;void main(){float k=.75+.35*sin(y*26.-uTime*4.);gl_FragColor=vec4(mix(uColor,vec3(1.),.2)*1.7*k,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }) : name === 'shade' ? shade(false) : name === 'shade-eye' ? shade(true) : forged(LOOKS[name]))
   return made.get(name)!
 }

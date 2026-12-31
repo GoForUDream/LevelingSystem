@@ -74,10 +74,13 @@ function chargeBar() {
     [{ filter: 'brightness(1)' }, { filter: 'brightness(2.6) drop-shadow(0 0 14px #4cc3ff)' }, { filter: 'brightness(1)' }], { duration: 700 })
 }
 
+/** Quests of these ranks are worth calling the army for. */
+const HARD = new Set(['HIGH', 'CRITICAL'])
+
 /** One stroke cuts the quest in two; its pieces become EXP. */
 export function questCleared(card: HTMLElement, exp: number, importance: string) {
   surge(0.9)
-  hero({ move: 'attack', power: Math.min(1, exp / 160) })
+  hero({ move: HARD.has(importance) ? 'call' : 'attack', power: Math.min(1, exp / 160) })
   if (calm()) return
   const box = card.getBoundingClientRect()
   const color = RANK_COLORS[importance] ?? '#4cc3ff'
@@ -164,7 +167,7 @@ export const levelUp = (detail: LevelUp) => {
   window.dispatchEvent(new CustomEvent<LevelUp>('level-up', { detail }))
 }
 /** Tells the figure under the rift what just happened. */
-export interface HeroCue { move?: 'attack' | 'cheer' | 'hurt'; power?: number; level?: number }
+export interface HeroCue { move?: 'attack' | 'call' | 'cheer' | 'hurt'; power?: number; level?: number }
 export const hero = (detail: HeroCue) => window.dispatchEvent(new CustomEvent<HeroCue>('hero', { detail }))
 
 export interface Penalty { count: number; exp: number }

@@ -1,0 +1,8 @@
+<body style="margin:0;background:#000"><canvas id=c style="width:100vw;height:100vh;display:block"></canvas><script type=module>
+// One moment of the real scene: ?f=form&m=move&t=seconds&p=power
+import {openArmoury} from '/src/three/gear.ts';import {Stage} from '/src/three/stage.ts';import {RANK_LADDER as R} from '/src/constants/ranks.ts'
+await openArmoury();const q=new URLSearchParams(location.search),f=+(q.get('f')||0),w=innerWidth,h=innerHeight,m=q.get('m'),wide=w>900
+const s=new Stage(document.getElementById('c'),{form:f,color:R[f].color,deep:R[f].deep,gate:R[f].gate,resting:m==='rest'},'high',60)
+s.setSize(w,h,{cx:w*(+q.get('x')||.5),feet:h*(+q.get('y')||.86),tall:h*(+q.get('k')||.42)},wide);s.settle(1)
+if(m==='evolve'){s.want=f;s.grand=true;s.changed=false}
+if(m&&m!=='rest'&&m!=='idle')s.poke(m,+(q.get('p')||.8));s.settle(+(q.get('t')||0));s.still();s.still();document.title='ok';window.stage=s</script>

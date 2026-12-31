@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import units from '@/assets/warrior/legion.webp'
 import portraits from '@/assets/warrior/portraits.webp'
+import { EMBER, LEGION, SUIT_SIZE, type Suit } from '@/constants/legion'
 import { lookAt } from '@/constants/ranks'
 import { hero, LEVEL_UP_MS, type HeroCue } from '@/lib/fx'
 import { live as scene, setResting, useGraphics } from '@/three/mode'
@@ -17,10 +19,14 @@ export function WarriorPortrait({ level, hidden }: { level: number; hidden: bool
 
 interface Props { level: number; open: number; total: number; expLeft: number; name: string }
 type Bit = { x: number; y: number; vx: number; vy: number; life: number; full: number; size: number; kind: 'spark' | 'dust' }
-type Move = 'idle' | 'rest' | 'attack' | 'cheer' | 'hurt' | 'evolve'
+type Move = 'idle' | 'rest' | 'attack' | 'call' | 'cheer' | 'hurt' | 'evolve'
 /** Pictures on a sheet, left to right. */
 const STAND = 0, RAISED = 1, STRUCK = 2, SEATED = 3, CHEER = 4, KNEEL = 5
-const LENGTH: Partial<Record<Move, number>> = { attack: 1.25, cheer: 2.2, hurt: 1.9, evolve: 3.4 }, CHANGE_AT = 1.5, HIT_AT = 0.52
+const LENGTH: Partial<Record<Move, number>> = { attack: 1.25, call: 2.6, cheer: 2.2, hurt: 1.9, evolve: 3.4 }, CHANGE_AT = 1.5, HIT_AT = 0.52
+/** The call: they sink, come up nearer, stand, sink and return. */
+const PLUNGE = 0.45, SINK = 0.7, RISE = 1.0, LEAVE = 2.1, BACK = 2.4
+const SUITS: Suit[] = ['pike', 'warden', 'reaper']
+const smooth = (a: number, b: number, t: number) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k) }
 /** Each picture is 2.7 m wide; his soles are a little above its lower edge. */
 const SPAN = 2.7, RATIO = 460 / 400, SOLE = 0.026
 
@@ -48,6 +54,21 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
       return img
     }
     sheet(look.form)
+    const army = new Image(), dyed = document.createElement('canvas')
+    let dye = false
+    army.onload = () => { if (calm()) redraw.current() }
+    army.src = units
+    /** The soldiers are drawn in white; dimmed embers give them their colour, so that he stands out. */
+    const soldiers = () => {
+      if (!dye && army.complete && army.naturalWidth) {
+        dye = true
+        dyed.width = army.naturalWidth; dyed.height = army.naturalHeight
+        const d = dyed.getContext('2d')!
+        d.drawImage(army, 0, 0); d.globalCompositeOperation = 'multiply'; d.fillStyle = '#8f6a42'; d.fillRect(0, 0, dyed.width, dyed.height)
+        d.globalCompositeOperation = 'destination-in'; d.drawImage(army, 0, 0)
+      }
+      return dye ? dyed : null
+    }
 
     const layout = () => {
       const dpr = Math.min(devicePixelRatio || 1, 2)
@@ -69,7 +90,7 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
     const picture = () => {
       if (move === 'attack') return since < 0.12 || since > 1.05 ? STAND : since < HIT_AT ? RAISED : STRUCK
       if (move === 'evolve') return since < CHANGE_AT ? KNEEL : CHEER
-      return move === 'rest' ? SEATED : move === 'cheer' ? CHEER : move === 'hurt' ? KNEEL : STAND
+      return move === 'rest' ? SEATED : move === 'call' ? (since < 0.2 ? STAND : since < 1.5 ? KNEEL : STAND) : move === 'cheer' ? CHEER : move === 'hurt' ? KNEEL : STAND
     }
 
     const draw = (time: number) => {
@@ -89,6 +110,24 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
       pool.addColorStop(0, look.color); pool.addColorStop(1, 'transparent')
       c.save(); c.globalAlpha = 0.4; c.scale(1, 0.12); c.translate(0, ground / 0.12 - ground); c.fillStyle = pool; c.fillRect(0, ground - half, w, half * 2); c.restore()
 
+      const dark = soldiers()
+      if (dark) for (const [least, suit, px, pz] of [...LEGION].reverse()) { // farthest first
+        if (look.form < least) continue
+        const gone = move === 'call' && suit !== 'reaper', near = gone && since > SINK && since < BACK
+        const down = !gone ? 0 : since < SINK ? smooth(0.35, SINK, since) : since < LEAVE ? 1 - smooth(SINK, RISE, since) : since < BACK ? smooth(LEAVE, BACK, since) : 1 - smooth(BACK, 2.6, since)
+        const deep = near ? 0 : -pz, k = (1 / (1 + deep * 0.16)) * SUIT_SIZE[suit] * unit, size = 3 * k, sx = w / 2 + (px * (near ? 0.92 : 0.78)) * unit, sy = ground - deep * 0.075 * unit + 3, raise = move === 'cheer' ? Math.abs(Math.sin(time * 5 + px)) * 0.05 * unit : 0
+        c.save(); c.beginPath(); c.rect(0, 0, w, sy + 0.02 * unit); c.clip()
+        c.globalAlpha = near ? 1 : 0.9 - deep * 0.1
+        c.drawImage(dark, (SUITS.indexOf(suit) * dark.width) / 3, 0, dark.width / 3, dark.height, sx - size / 2, sy - size * 0.985 + down * size - raise, size, size)
+        c.restore()
+      }
+      if (move === 'call' && since > PLUNGE) { // the pool he opens
+        const k = smooth(PLUNGE, 1, since) * (1 - smooth(2.1, 2.6, since))
+        c.fillStyle = '#020203'; c.strokeStyle = EMBER; c.lineWidth = 2; c.globalAlpha = 0.95
+        c.beginPath(); c.ellipse(w / 2, ground + 3, Math.max(1, half * 0.95 * k), Math.max(1, 9 * k), 0, 0, 6.3); c.fill(); c.stroke()
+        c.globalAlpha = 1
+      }
+
       const img = sheet(look.form), air = move === 'attack' && since > 0.12 && since < HIT_AT ? Math.sin(((since - 0.12) / (HIT_AT - 0.12)) * Math.PI) * (0.12 + power * 0.35) : 0
       const tremble = move === 'evolve' && since < CHANGE_AT ? Math.sin(time * 90) * since * 0.012 : move === 'hurt' ? Math.sin(time * 40) * Math.max(0, 0.02 - since * 0.02) : 0
       const breath = move === 'attack' ? 0 : Math.sin(time * 1.8) * 0.006, fw = SPAN * unit, fh = fw * RATIO, cx = w / 2 + 0.12 * unit
@@ -103,9 +142,13 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
         if (red > 0.02) { tc.save(); tc.globalCompositeOperation = 'source-atop'; tc.globalAlpha = red * 0.5; tc.fillStyle = '#e02a44'; tc.fillRect(0, 0, w, h); tc.restore() }
         c.drawImage(tint, 0, 0, w, h)
       }
-      if (move === 'attack' && since > HIT_AT - 0.04 && since < HIT_AT + 0.16) { // the sweep of the blade
-        const k = (since - HIT_AT + 0.04) / 0.2, x = cx - 0.1 * unit, y = ground - 1.05 * unit
-        c.save(); c.globalAlpha = (1 - k) * 0.6; c.strokeStyle = '#e4edf7'; c.lineWidth = 0.16 * unit * (1 - k); c.beginPath(); c.arc(x, y, 1.12 * unit, Math.PI * (0.88 + k * 0.05), Math.PI * 1.55); c.stroke(); c.restore()
+      if (move === 'attack') for (const [turn, color, late] of [[-1, EMBER, 0], [1, '#efe9db', 0.16]] as const) { // two crossing cuts
+        const k = (since - HIT_AT + 0.08 - late) / 0.34
+        if (k <= 0 || k >= 1) continue
+        const r = 1.02 * unit, reach = Math.min(1, k * 4) * 2.3, thick = 0.13 * unit * (1 - k * 0.5)
+        c.save(); c.translate(cx, ground - 1.05 * unit); c.scale(turn, 1); c.rotate(-0.5); c.globalAlpha = (1 - k) * 0.95
+        c.beginPath(); c.arc(0, 0, r, -2.0, -2.0 + reach); c.arc(-thick * 0.8, thick * 0.8, r - thick * 0.45, -2.0 + reach, -2.0, true); c.closePath()
+        c.fillStyle = turn < 0 ? '#030305' : color; c.fill(); c.strokeStyle = color; c.lineWidth = 2; c.stroke(); c.restore()
       }
       if (shock > 0) {
         c.globalAlpha = shock * 0.7
@@ -122,7 +165,7 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
           c.beginPath(); c.moveTo(k.x, k.y); c.lineTo(k.x - k.vx * 0.035, k.y - k.vy * 0.035); c.stroke()
         } else {
           c.globalAlpha = left * 0.42
-          c.fillStyle = '#8d8778'
+          c.fillStyle = '#4a4b54'
           c.beginPath(); c.arc(k.x, k.y, k.size * (1.7 - left), 0, 6.3); c.fill()
         }
       }
@@ -146,6 +189,7 @@ function FlatWarrior({ level, open, total }: Pick<Props, 'level' | 'open' | 'tot
         throwUp('dust', 6 + Math.round(power * 12), hit, h - 26, 60 + power * 70)
         if (power > 0.5) shock = 1
       }
+      if (move === 'call' && at(PLUNGE)) { shock = 1; surge(0.6); throwUp('dust', 22, w / 2, h - 26, 120) }
       if (move === 'evolve') {
         if (since < CHANGE_AT && Math.random() < 0.35 + since * 0.4) throwUp('dust', 2, w / 2, h - 26, 30 + since * 60)
         if (next && since >= CHANGE_AT - 0.12) { // new armour comes out of the dust cloud

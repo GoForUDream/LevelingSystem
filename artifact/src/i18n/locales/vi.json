@@ -30,7 +30,7 @@
     },
     "ranks": {
       "title": "Bậc danh hiệu",
-      "subtitle": "Lên cấp để chiến binh của bạn mạnh hơn và mở ra cổng hạng cao hơn.",
+      "subtitle": "Lên cấp để Kẻ Mang Tro mạnh hơn, mở cổng hạng cao hơn và gọi thêm Giáp Rỗng vào đội quân bóng tối.",
       "current": "Hiện tại",
       "achieved": "Đã đạt",
       "quote": "\"Chỉ mình ta thăng cấp\"",
@@ -470,7 +470,7 @@
     ]
   },
   "hero": {
-    "label": "Chiến binh của bạn, chạm để tương tác",
+    "label": "Kẻ Mang Tro, chạm để tương tác",
     "open": "Còn {{count}} nhiệm vụ. Đi thôi, {{name}}!",
     "exp": "Còn {{count}} EXP nữa là lên cấp.",
     "done": "Xong hết rồi. Nghỉ một chút nhé, {{name}}.",
@@ -485,6 +485,14 @@
     "desc": "Chọn 2D nhẹ nếu máy nóng hoặc giật. Lựa chọn này chỉ áp dụng cho thiết bị đang dùng.",
     "unavailable": "Thiết bị này không chạy được 3D hoặc đang bật giảm chuyển động, nên app dùng bản 2D.",
     "3d": "3D đầy đủ",
-    "2d": "2D nhẹ"
+    "2d": "2D nhẹ",
+    "quality": "Mức đồ họa tối đa. App tự giảm độ nét khi máy không theo kịp.",
+    "high": "Cao",
+    "medium": "Vừa",
+    "low": "Nhẹ",
+    "screen": "màn hình {{hz}} Hz",
+    "sharp": "độ nét {{percent}}%",
+    "card": "Card đồ họa: {{card}}",
+    "builtIn": "Đây là card tích hợp. Nếu máy có card rời, vào Settings → System → Display → Graphics của Windows, đặt trình duyệt (hoặc app Claude) thành High performance rồi mở lại."
   }
 }

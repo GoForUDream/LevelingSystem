@@ -1,14 +1,16 @@
 // Runs the 3D scene: the world, the warrior's behaviour, the camera and the picture quality.
 import * as THREE from 'three'
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { LEVEL_UP_MS, type HeroCue, type LevelUp } from '@/lib/fx'
 import { rift } from '@/scene/energy'
+import { Cape } from './cape'
+import { Dark } from './dark'
 import { Debris, Trail } from './debris'
 import { Figure } from './figure'
-import { CHANGE_AT3, LENGTH3, pose3, stand, type Move3, type P3, type Pose3 } from './poses'
+import { Legion } from './legion'
+import type { Quality } from './mode'
+import { beat, Governor, refreshRate, SCALES } from './pace'
+import { lightBuffer, Picture } from './picture'
+import { CHANGE_AT3, CUTS3, dash, LENGTH3, PLUNGE3, pose3, stand, type Move3, type P3, type Pose3 } from './poses'
 import { fire } from './surface'
 import { studio } from './textures'
 import { createWorld } from './world'
@@ -20,6 +22,13 @@ const VIEWS: Record<string, [number, number, number, number]> = {
   '/': [0, 0.06, 1, 0], '/goals': [0.55, -0.1, 0.9, 0.5], '/achievements': [-0.75, 0.05, 1.35, 0.1], '/stats': [0.95, 0.42, 0.75, 0], '/settings': [-0.4, 0.16, 1.7, 0.1],
 }
 const FOV = 34
+/** Upper limits; the governor picks the sharpness below them. */
+const QUALITY: Record<Quality, { sharp: number; shadow: number; glow: boolean }> = {
+  high: { sharp: 1.5, shadow: 1536, glow: true }, medium: { sharp: 1, shadow: 1024, glow: true }, low: { sharp: 0.75, shadow: 768, glow: false },
+}
+const TOUCH = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove'] as const
+export interface Report { fps: number; hz: number; sharp: number; gpu: string }
+interface Clock { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }
 
 export class Stage {
   private renderer: THREE.WebGLRenderer
@@ -28,12 +37,18 @@ export class Stage {
   private world: ReturnType<typeof createWorld>
   private figure: Figure
   private debris = new Debris()
-  private trail = new Trail()
-  private key = new THREE.SpotLight('#dfe6f2', 36, 14, 0.42, 0.7, 1.6)
+  private dark = new Dark()
+  private legion = new Legion(innerWidth < 900)
+  private trails = { R: new Trail(false), L: new Trail(true) }
+  private key = new THREE.SpotLight('#dfe6f2', 74, 14, 0.42, 0.7, 1.6)
   private rim = new THREE.SpotLight('#5cc8ff', 85, 20, 0.5, 0.8, 1.6)
+  private edge = new THREE.SpotLight('#5cc8ff', 60, 9, 0.4, 0.8, 1.6)
   private fill = new THREE.HemisphereLight('#5d6675', '#050608', 0.4)
-  private composer: EffectComposer | null = null
-  private bloom: UnrealBloomPass | null = null
+  /** Finishing passes; phones draw straight to the screen, which suits their chips better. */
+  private picture: Picture | null = null
+  private backdrop = lightBuffer(true)
+  private seenFrom = new THREE.Matrix4()
+  private stale = 0
 
   private w = 0
   private h = 0
@@ -59,7 +74,7 @@ export class Stage {
   private power = 0.5
   private grand = false
   private changed = true
-  private pose: Pose3 = stand(0)
+  private pose: Pose3 = stand()
   private x = 0
   private face = 0
   private goal: number | null = null
@@ -69,23 +84,36 @@ export class Stage {
   private raf = 0
   private last = 0
   private time = 0
-  private heavy = 0
-  private stuck = 0
-  private ratio: number
+  private ratio = 1
+  private quality: Quality
+  private governor = new Governor()
+  private gaps: number[] = []
+  private hz: number
+  private tick = 0
+  private lastTick = 0
+  private lastTouch = 0
+  private page = '/'
+  private stamps: number[] = []
+  private clock: Clock | null = null
+  private query: WebGLQuery | null = null
+  private gpuMs: number | null = null
   private alive = true
   /** While true nothing is drawn: another 3D view is on top. */
   paused = false
   onCinema: (on: boolean) => void = () => {}
   onFail: () => void = () => {}
 
-  constructor(canvas: HTMLCanvasElement, state: HeroState) {
+  constructor(canvas: HTMLCanvasElement, state: HeroState, quality: Quality, hz: number) {
     const small = innerWidth < 900
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: small, powerPreference: 'high-performance' })
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.12
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
-    this.ratio = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.5)
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.shadowMap.autoUpdate = false
+    this.quality = quality
+    this.hz = hz || 60
+    this.clock = this.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2') as Clock | null
     this.state = state
     this.want = state.form
     this.world = createWorld(small)
@@ -97,35 +125,43 @@ export class Stage {
     const cloth = new THREE.Group()
     this.figure = new Figure(cloth)
     this.figure.setForm(state.form)
-    this.pose = pose3(state.resting ? 'rest' : 'idle', 0, state.form)
+    this.legion.setForm(state.form)
+    this.legion.onStrike = (at) => {
+      this.debris.throw('dust', 26, at, 1.6, 0.8)
+      this.debris.slam(at, 0.4 + this.power * 0.6)
+      this.shake = 0.5 + this.power * 0.6
+      this.slow = 0.07
+    }
+    this.pose = pose3(state.resting ? 'rest' : 'idle', 0)
     if (state.resting) this.move = 'rest'
     this.key.position.set(-2.6, 3.4, 4.2)
     this.key.castShadow = true
-    this.key.shadow.mapSize.setScalar(small ? 1024 : 2048)
+    this.key.shadow.mapSize.setScalar(QUALITY[quality].shadow)
     this.key.shadow.bias = -0.0004
     this.key.shadow.normalBias = 0.012
     this.key.shadow.camera.near = 1.5
-    if (small) this.key.intensity = 58 // he is tiny there: keep him readable
+    if (small) this.key.intensity = 92 // he is tiny there: keep him readable
     this.rim.position.set(1.4, 4.6, -4)
-    for (const l of [this.key, this.rim]) { l.target.position.set(0, 0.8, 0); this.scene.add(l, l.target) }
-    this.scene.add(this.world.group, cloth, this.figure.root, this.debris.group, this.trail.mesh, this.fill)
-    if (!small) this.buildComposer()
+    this.edge.position.set(-2.4, 2.8, -1.2) // draws his outline against his own army
+    for (const l of [this.key, this.rim, this.edge]) { l.target.position.set(0, 0.8, 0); this.scene.add(l, l.target) }
+    this.scene.add(this.world.group, cloth, this.figure.root, this.debris.group, this.dark.group, this.legion.group, this.trails.R.mesh, this.trails.L.mesh, this.fill)
+    this.scene.background = this.backdrop.texture
+    if (!small) { this.picture = new Picture(); this.picture.glow = QUALITY[quality].glow }
+    this.ratio = this.sharpest(1) // start plain, sharpen once there is proven room
 
     addEventListener('hero', this.onHero)
     addEventListener('level-soon', this.onSoon)
     addEventListener('level-up', this.onLevel)
     addEventListener('pointermove', this.onPointer, { passive: true })
+    for (const e of TOUCH) addEventListener(e, this.onTouch, { passive: true })
     document.addEventListener('visibilitychange', this.wake)
     canvas.addEventListener('webglcontextlost', this.onLost)
   }
 
-  private buildComposer() {
-    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })
-    this.composer = new EffectComposer(this.renderer, target)
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.5, 0.5, 1)
-    this.composer.addPass(new RenderPass(this.scene, this.camera))
-    this.composer.addPass(this.bloom)
-    this.composer.addPass(new OutputPass())
+  /** The sharpest step allowed by the screen and the chosen quality, up to `limit`. */
+  private sharpest(limit = 9) {
+    const top = Math.min(devicePixelRatio || 1, QUALITY[this.quality].sharp, limit)
+    return [...SCALES].reverse().find((s) => s <= top + 0.001) ?? SCALES[0]
   }
 
   // ---- called by the app ----
@@ -140,11 +176,28 @@ export class Stage {
   private resize() {
     this.renderer.setPixelRatio(this.ratio)
     this.renderer.setSize(this.w, this.h, false)
-    this.composer?.setPixelRatio(this.ratio)
-    this.composer?.setSize(this.w, this.h)
+    const w = Math.max(2, Math.round(this.w * this.ratio)), h = Math.max(2, Math.round(this.h * this.ratio))
+    this.picture?.setSize(w, h)
+    this.backdrop.setSize(Math.ceil(w * 0.5), Math.ceil(h * 0.5))
+    this.stale = 99
     this.camera.aspect = this.w / this.h
+    this.governor.reset()
   }
-  setPage(path: string) { this.goalView = VIEWS[path] ?? VIEWS['/'] }
+  setQuality(quality: Quality) {
+    this.quality = quality
+    this.ratio = this.sharpest(1)
+    this.key.shadow.mapSize.setScalar(QUALITY[quality].shadow)
+    this.key.shadow.map?.dispose()
+    this.key.shadow.map = null
+    if (this.picture) this.picture.glow = QUALITY[quality].glow
+    this.governor = new Governor()
+    this.resize()
+  }
+  report(): Report {
+    const gl = this.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), now = performance.now(), recent = this.stamps.filter((t) => now - t < 1500)
+    return { fps: recent.length > 1 ? Math.round(((recent.length - 1) * 1000) / (recent[recent.length - 1] - recent[0])) : 0, hz: this.hz, sharp: this.ratio, gpu: String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '') }
+  }
+  setPage(path: string) { this.page = path; this.goalView = VIEWS[path] ?? VIEWS['/'] }
   setHero(change: Partial<HeroState>) {
     this.state = { ...this.state, ...change }
     this.want = this.state.form
@@ -154,7 +207,27 @@ export class Stage {
   /** Give the page back early; the change itself plays on. */
   endCinema() { if (this.grand) { this.grand = false; this.onCinema(false) } }
   turn(by: number) { this.spinTo += by }
-  start() { this.wake() }
+  /** Prepares every effect while the start-up window is still up, so that none of them stutters on first use. */
+  async start() {
+    const cape = new Cape(0.4, 0.8, 0.15), { renderer, scene, camera, trails, dark } = this, recruits = new Legion()
+    cape.mesh.scale.setScalar(0.001)
+    scene.add(cape.mesh)
+    if (!this.legion.units.length) { recruits.setForm(2); recruits.group.scale.setScalar(0.001); scene.add(recruits.group) } // their materials too
+    dark.warm(true)
+    this.shoot(0.0001)
+    trails.R.mesh.visible = trails.L.mesh.visible = true
+    try {
+      renderer.setRenderTarget(this.backdrop)
+      await renderer.compileAsync(this.world.far, camera)
+      renderer.setRenderTarget(this.picture?.scene ?? null)
+      await renderer.compileAsync(scene, camera)
+    } catch (error) { console.warn('3D warm-up skipped', error) }
+    const done = () => { cape.dispose(); recruits.group.removeFromParent(); recruits.dispose(); dark.warm(false); trails.R.mesh.visible = trails.L.mesh.visible = false }
+    if (!this.alive) { done(); return }
+    this.draw()
+    done()
+    this.wake()
+  }
   poke(move: Move3, power = 0.5) { if (this.move !== 'evolve') this.begin(move, power) }
 
   private onHero = (e: Event) => { const c = (e as CustomEvent<HeroCue>).detail; this.poke(c.move ?? 'attack', c.power) }
@@ -170,11 +243,14 @@ export class Stage {
     }, LEVEL_UP_MS + 100)
   }
   private onPointer = (e: PointerEvent) => { if (e.pointerType === 'mouse') { this.mouse.tx = (e.clientX / innerWidth) * 2 - 1; this.mouse.ty = (e.clientY / innerHeight) * 2 - 1 } }
+  private onTouch = () => { this.lastTouch = performance.now() }
   private onLost = (e: Event) => { e.preventDefault(); if (this.alive) this.onFail() }
   private wake = () => {
     cancelAnimationFrame(this.raf)
     if (document.hidden || !this.alive) return
-    this.last = performance.now()
+    this.last = this.lastTick = this.lastTouch = performance.now()
+    this.gaps = []
+    this.governor.reset()
     this.raf = requestAnimationFrame(this.loop)
   }
 
@@ -182,9 +258,13 @@ export class Stage {
   /** New armour, and the gate that goes with it. */
   private become() {
     this.world.setGate(this.state.gate, this.state.color, this.state.deep)
+    this.legion.setForm(this.want, this.move === 'evolve') // a new title brings a new soldier
     return this.figure.setForm(this.want)
   }
-  private begin(move: Move3, power = 0.5) { this.move = move; this.since = 0; this.power = power }
+  private begin(move: Move3, power = 0.5) {
+    this.move = move; this.since = 0; this.power = power
+    if (move === 'cheer') this.legion.salute()
+  }
 
   private act(dt: number) {
     this.since += dt
@@ -215,20 +295,33 @@ export class Stage {
     if (this.move === 'evolve' || this.move === 'cheer') look = -0.12
     this.face += (look - this.face) * (1 - Math.exp(-dt * 5))
 
-    const target = pose3(this.move, this.move === 'idle' || this.move === 'rest' ? this.time : this.since, figure.form, this.power)
-    const ease = 1 - Math.exp(-dt * (this.move === 'attack' ? 30 : this.move === 'walk' ? 13 : this.move === 'cheer' ? 9 : 6))
+    const target = pose3(this.move, this.move === 'idle' || this.move === 'rest' ? this.time : this.since, this.power)
+    const ease = 1 - Math.exp(-dt * (this.move === 'attack' ? 34 : this.move === 'call' ? 16 : this.move === 'walk' ? 13 : this.move === 'cheer' ? 9 : 6))
     for (const k of Object.keys(target) as (keyof Pose3)[]) this.pose[k] = this.pose[k].map((v, i) => v + (target[k][i] - v) * ease) as P3
     figure.apply(this.pose)
-    figure.root.position.set(this.x, 0, 0)
-    figure.root.rotation.y = this.face + this.spin
+    const turned = this.face + this.spin, ahead = this.move === 'attack' ? dash(this.since, this.power) : 0
+    figure.root.position.set(this.x + Math.sin(turned) * ahead, 0, Math.cos(turned) * ahead)
+    figure.root.rotation.y = turned
 
-    if (this.move === 'attack' && at(0.72)) {
-      const tip = figure.edge()[1].setY(0.03)
-      this.debris.throw('spark', Math.round(16 + this.power * 50), tip, 2.2 + this.power * 2.4)
-      this.debris.throw('dust', Math.round(8 + this.power * 18), tip, 0.9 + this.power, 0.3)
-      this.debris.slam(tip, this.power)
-      this.shake = 0.3 + this.power * 0.9
-      this.slow = 0.07 // the blow lands: time catches for an instant
+    if (this.move === 'attack') {
+      if (at(0.3)) this.debris.throw('dust', Math.round(8 + this.power * 14), figure.root.position.clone().setY(0.05), 0.8 + this.power, 0.4)
+      CUTS3.forEach((moment, i) => {
+        if (!at(moment - 0.03)) return
+        const front = new THREE.Vector3(0, 1.05, 0.55).applyAxisAngle(new THREE.Vector3(0, 1, 0), turned).add(figure.root.position)
+        this.dark.cut(!i, front, turned, this.power)
+        this.debris.throw('spark', Math.round(6 + this.power * 20), front, 1.8 + this.power * 2)
+        this.shake = Math.max(this.shake, 0.25 + this.power * 0.5)
+        this.slow = 0.05 // the blow lands: time catches for an instant
+      })
+    }
+    if (this.move === 'call' && at(PLUNGE3)) {
+      const feet = new THREE.Vector3(this.x, 0.04, 0.4)
+      this.dark.spread(this.x, this.power)
+      this.legion.call(this.x, this.wide)
+      this.debris.throw('dust', 24, feet, 1.5, 0.5)
+      this.debris.slam(feet, 0.3)
+      this.shake = 0.5 + this.power * 0.5
+      rift.energy += 0.8
     }
     if (this.move === 'evolve') {
       const feet = new THREE.Vector3(this.x, 0.05, 0)
@@ -259,7 +352,10 @@ export class Stage {
     }
     if (this.flying.length && this.flying.every((f) => f.done)) this.flying = []
     figure.tick(dt, this.time, 0.7 + rift.energy * 1.4)
-    this.trail.update(this.move === 'attack' && this.since > 0.46 && this.since < 0.84 ? figure.edge() : null)
+    this.trails.R.update(this.move === 'attack' && this.since > 0.42 && this.since < 0.68 ? figure.edge('R') : null)
+    this.trails.L.update(this.move === 'attack' && this.since > 0.68 && this.since < 0.98 ? figure.edge('L') : null)
+    this.dark.update(dt)
+    this.legion.update(dt, this.time)
     this.debris.update(dt)
   }
 
@@ -299,18 +395,72 @@ export class Stage {
     this.open += (wantOpen - this.open) * (1 - Math.exp(-dt * (choke < 1 ? 9 : this.move === 'evolve' ? 6 : 1.6)))
     this.world.update(dt, this.time, Math.min(0.8, rift.energy * 0.6), new THREE.Vector3(this.wide ? 0.1 : 0.15, 0, -4.1), this.wide ? 0.83 : 0.6, this.open, this.camera)
     this.rim.color.copy(this.world.u.uColor.value)
+    this.edge.color.copy(this.world.u.uColor.value)
     this.rim.intensity = 85 * (0.25 + this.open * 0.75) * (1 + Math.min(1, rift.energy) * 0.35)
     this.fill.color.set('#5d6675').lerp(this.world.u.uColor.value, 0.25)
-    if (this.bloom) this.bloom.strength = 0.3 + Math.min(1, rift.energy) * 0.12
+    if (this.picture) this.picture.strength = 0.145 + Math.min(1, rift.energy) * 0.07
+  }
+
+  /** One finished picture. */
+  private draw() {
+    const { renderer, camera, picture } = this, moving = !camera.matrixWorld.equals(this.seenFrom) || this.move === 'evolve'
+    // The far city and sky barely change: redraw them when the camera moves, otherwise now and then.
+    if (moving || ++this.stale >= 3) {
+      this.stale = 0
+      this.seenFrom.copy(camera.matrixWorld)
+      renderer.setRenderTarget(this.backdrop)
+      renderer.render(this.world.far, camera)
+    }
+    renderer.shadowMap.needsUpdate = this.move === 'attack' || this.move === 'call' || this.move === 'evolve' || this.frames++ % 2 === 0
+    renderer.setRenderTarget(picture?.scene ?? null)
+    renderer.render(this.scene, camera)
+    picture?.present(renderer)
+  }
+  private frames = 0
+
+  /** Nothing much to see: the page covers the scene, or nobody has touched anything for a while. */
+  private quiet(now: number) {
+    if (this.intro > 0.02 || (this.move !== 'idle' && this.move !== 'rest') || this.view.some((v, i) => Math.abs(v - this.goalView[i]) > 0.02)) return false
+    return (this.page !== '/' && this.page !== '/settings') || now - this.lastTouch > 45_000
+  }
+
+  /** How long the graphics card itself took, where the browser tells. */
+  private timed(draw: () => void) {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext, { clock } = this
+    if (!clock) { draw(); return }
+    if (this.query) {
+      if (gl.getQueryParameter(this.query, gl.QUERY_RESULT_AVAILABLE)) {
+        const ms = (gl.getQueryParameter(this.query, gl.QUERY_RESULT) as number) / 1e6
+        if (!gl.getParameter(clock.GPU_DISJOINT_EXT) && ms > 0) this.gpuMs = this.gpuMs === null ? ms : this.gpuMs * 0.7 + ms * 0.3
+        gl.deleteQuery(this.query)
+        this.query = null
+      }
+      draw()
+      return
+    }
+    if (this.frames % 8) { draw(); return }
+    const query = gl.createQuery()
+    if (!query) { draw(); return }
+    gl.beginQuery(clock.TIME_ELAPSED_EXT, query)
+    draw()
+    gl.endQuery(clock.TIME_ELAPSED_EXT)
+    this.query = query
   }
 
   private loop = (now: number) => {
     this.raf = requestAnimationFrame(this.loop)
+    const step = now - this.lastTick
+    this.lastTick = now
+    if (this.gaps.push(step) >= 60) { this.hz = Math.max(this.hz, refreshRate(this.gaps)); this.gaps = [] }
+    const quiet = this.quiet(now), every = beat(this.hz) * (quiet ? 2 : 1), refresh = 1000 / this.hz
+    if (++this.tick % every) return
     const gap = now - this.last
-    if (gap < 14) return
     this.last = now
     if (!this.w || this.paused || (!this.wide && !this.grand && scrollY > this.h * 0.9)) return
-    const real = Math.min(0.05, gap / 1000)
+    this.stamps.push(now)
+    if (this.stamps.length > 240) this.stamps.splice(0, 120)
+    // Motion follows whole refreshes, not the jitter of the callback.
+    const real = Math.min(0.05, (Math.max(1, Math.round(gap / refresh)) * refresh) / 1000)
     this.slow = Math.max(0, this.slow - real)
     const dt = this.slow > 0 ? real * 0.08 : real
     this.time += dt
@@ -318,21 +468,21 @@ export class Stage {
     rift.energy *= Math.exp(-dt * 1.1)
     this.act(dt)
     this.shoot(real)
-    if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera)
+    this.timed(() => this.draw())
+    if (quiet) this.governor.reset(); else this.balance(now, gap, every * refresh)
+  }
 
-    // Hopeless on this device: hand over to the 2D picture (the first frames only prepare the shaders).
-    this.stuck = gap > 180 && gap < 5000 && this.time > 0.3 ? this.stuck + 1 : Math.max(0, this.stuck - 0.5)
-    if (this.stuck > 8) { this.onFail(); return }
-    // Keep it smooth: if frames run late, draw fewer pixels, then drop the glow pass.
-    this.heavy = gap > 38 && gap < 400 ? this.heavy + 1 : Math.max(0, this.heavy - 0.6)
-    if (this.heavy > (this.ratio > 0.8 ? 14 : 24)) {
-      this.heavy = 0
-      if (this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.78); this.resize() } else if (this.composer) { this.composer.dispose(); this.composer = this.bloom = null } else if (gap > 55) this.onFail() // nothing left to give up
-    }
+  /** Sharper when there is room, softer when frames run late; the glow goes last, and then the 2D picture takes over. */
+  private balance(now: number, gap: number, budget: number) {
+    const at = SCALES.indexOf(this.ratio), up = SCALES[at + 1] ?? this.ratio, verdict = this.governor.feed(now, gap, budget, this.gpuMs, (up / this.ratio) ** 2)
+    if (verdict === 'hopeless') { this.onFail(); return }
+    if (verdict === 'softer' || verdict === 'much softer') {
+      if (at > 0) { this.ratio = SCALES[Math.max(0, at - (verdict === 'softer' ? 1 : 2))]; this.resize() } else if (this.picture?.glow) this.picture.glow = false
+    } else if (verdict === 'sharper' && up > this.ratio && up <= this.sharpest()) { this.ratio = up; this.resize() }
   }
 
   /** For tests: put the scene in a given moment without waiting for it. */
-  settle(seconds: number) { cancelAnimationFrame(this.raf); this.intro = 0; this.open = 1; this.entered = true; this.view = [...this.goalView]; this.heavy = -1e9; for (let i = 0; i < seconds * 40; i++) { this.time += 0.025; this.act(0.025) } }
+  settle(seconds: number) { cancelAnimationFrame(this.raf); this.intro = 0; this.open = 1; this.entered = true; this.view = [...this.goalView]; for (let i = 0; i < seconds * 40; i++) { this.time += 0.025; this.act(0.025) } }
 
   dispose() {
     this.alive = false
@@ -341,11 +491,14 @@ export class Stage {
     removeEventListener('level-soon', this.onSoon)
     removeEventListener('level-up', this.onLevel)
     removeEventListener('pointermove', this.onPointer)
+    for (const e of TOUCH) removeEventListener(e, this.onTouch)
     document.removeEventListener('visibilitychange', this.wake)
-    this.composer?.dispose()
+    this.picture?.dispose()
+    this.backdrop.dispose()
     this.figure.dispose()
+    this.legion.dispose()
     this.renderer.dispose()
   }
   /** For tests: draw one frame now. */
-  still() { this.shoot(0.0001); if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera) }
+  still() { this.shoot(0.0001); this.stale = 99; this.frames = 0; this.draw() }
 }

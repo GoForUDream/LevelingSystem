@@ -30,7 +30,7 @@
     },
     "ranks": {
       "title": "Titles",
-      "subtitle": "Level up to make your warrior stronger and open higher gates.",
+      "subtitle": "Level up to make the Ashbearer stronger, open higher gates and draw more of the Hollow Mail into your army.",
       "current": "Current",
       "achieved": "Achieved",
       "quote": "\"I alone level up\"",
@@ -314,7 +314,7 @@
     "none": "No suggestion matches. Just type your own."
   },
   "hero": {
-    "label": "Your warrior, tap to interact",
+    "label": "The Ashbearer, tap to interact",
     "open": "{{count}} quests left. Let's go, {{name}}!",
     "exp": "{{count}} EXP to the next level.",
     "done": "All done. Take a rest, {{name}}.",
@@ -329,6 +329,14 @@
     "desc": "Pick light 2D if this device gets hot or stutters. The choice only applies to this device.",
     "unavailable": "This device cannot run 3D, or it asks for reduced motion, so the app uses the 2D version.",
     "3d": "Full 3D",
-    "2d": "Light 2D"
+    "2d": "Light 2D",
+    "quality": "Highest graphics level. The app lowers sharpness by itself when this device cannot keep up.",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "screen": "{{hz}} Hz screen",
+    "sharp": "{{percent}}% sharpness",
+    "card": "Graphics card: {{card}}",
+    "builtIn": "This is a built-in card. If this computer also has a separate one, open Windows Settings → System → Display → Graphics, set the browser (or the Claude app) to High performance, then reopen it."
   }
 }
